@@ -25,7 +25,22 @@ const BOL = Object.fromEntries(D.bolimlar.map(b => [b.id, b]));
 const ALLQ = D.mavzular.flatMap(m => m.test.map(q => ({ ...q, t: m.id, b: m.bolim })));
 const DEF = { role: null, name: '', coin: 0, xp: 0, days: [], best: {}, prog: {}, badges: [], hist: [], wins: 0, speed: 0, last: null, video: {}, cls: null, daily: null, aiUsed: false, classes: null };
 let S = Object.assign({}, DEF, st.get('ib2', {}));
-const save = () => st.set('ib2', S);
+let ONLINE = false;
+const save = () => { st.set('ib2', S); syncSoon(); };
+if (!S.uid) { S.uid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); st.set('ib2', S); }
+async function api(action, data = {}) {
+  const r = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, uid: S.uid, pass: S.pass || '' }, data)) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || ('Server xatosi (HTTP ' + r.status + ')'));
+  return j;
+}
+const ready = fetch('/api/db', { cache: 'no-store' }).then(r => r.json()).then(j => { ONLINE = !!(j && j.db); }).catch(() => {});
+function syncSoon() {
+  if (!ONLINE || S.role !== 'st') return;
+  clearTimeout(syncSoon.t);
+  syncSoon.t = setTimeout(() => { const b = Object.values(S.best); api('sync', { name: S.name, xp: S.xp, coin: S.coin, tests: b.length, avg: b.length ? Math.round(b.reduce((a, c) => a + c, 0) / b.length) : 0 }).catch(() => {}); }, 1200);
+}
+async function refreshMe() { if (!ONLINE || S.role !== 'st') return; try { const j = await api('me'); S.clsInfo = j.status ? { status: j.status, code: j.code, nom: j.nom } : null; st.set('ib2', S); } catch (e) {} }
 const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nowStr = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function streak() { let n = 0; const d = new Date(); while (S.days.includes(dkey(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
@@ -109,21 +124,26 @@ R.kirish = () => {
    <form class="card stack" id="kf">
     <label>Ismingiz<input id="kName" maxlength="30" required autocomplete="off" value="${esc(S.name || (tgUser && tgUser.first_name) || '')}"></label>
     <label id="kCodeL">Sinf kodi <span class="mut small">(ixtiyoriy, keyin ham kiritish mumkin)</span><input id="kCode" maxlength="6" autocomplete="off" placeholder="Masalan: BOLA5A" value="${esc(startCode)}" style="text-transform:uppercase"></label>
-    <label id="kPassL" hidden>Ustoz kirish kodi<input id="kPass" maxlength="20" autocomplete="off" placeholder="Prototipda: USTOZ"></label>
+    <label id="kPassL" hidden>Ustoz kirish kodi<input id="kPass" maxlength="20" autocomplete="off" placeholder="Ustoz kodi"></label>
     <button class="btn wide" type="submit">Boshlash</button>
     <div class="fb" id="kMsg"></div>
    </form>
-   <p class="mut small" style="text-align:center">Prototip: sinf kodi — <b>BOLA5A</b>, ustoz kodi — <b>USTOZ</b>. Maʼlumotlar shu qurilmada saqlanadi.</p>
+   <p class="mut small" style="text-align:center">Namunaviy sinf kodi — <b>BOLA5A</b>. Ustoz kodini administrator beradi.</p>
   </section>`;
   $$('.role').forEach(b => b.onclick = () => { role = b.dataset.r; $$('.role').forEach(x => x.classList.toggle('on', x === b)); $('#kCodeL').hidden = role !== 'st'; $('#kPassL').hidden = role !== 'te'; });
-  $('#kf').onsubmit = e => {
-    e.preventDefault(); const n = $('#kName').value.trim(), m = $('#kMsg');
+  $('#kf').onsubmit = async e => {
+    e.preventDefault(); const n = $('#kName').value.trim(), m = $('#kMsg'), btn = $('#kf button[type=submit]');
     if (!n) return;
+    btn.disabled = true; await ready; btn.disabled = false;
     if (role === 'te') {
-      if ($('#kPass').value.trim().toUpperCase() !== 'USTOZ') { m.className = 'fb show bad'; m.textContent = 'Kirish kodi notoʻgʻri. Prototipda: USTOZ'; return; }
+      const pass = $('#kPass').value.trim();
+      if (ONLINE) { try { await api('tlogin', { pass }); } catch (err) { m.className = 'fb show bad'; m.textContent = err.message; return; } }
+      else if (pass.toUpperCase() !== 'USTOZ') { m.className = 'fb show bad'; m.textContent = 'Kirish kodi notoʻgʻri. Prototipda: USTOZ'; return; }
+      S.pass = pass;
     } else {
       const c = $('#kCode').value.trim().toUpperCase();
-      if (c && !joinClass(c, n, m)) return;
+      S.role = 'st'; S.name = n;
+      if (c && !(await joinAny(c, n, m))) { S.role = null; return; }
     }
     S.role = role; S.name = n; active(); save(); location.hash = '#asosiy'; route();
     toast('Xush kelibsiz, ' + n + '!');
@@ -140,7 +160,16 @@ function joinClass(code, name, msgEl) {
   reqs.push({ id, name, code, time: 'bugun, ' + nowStr().slice(6), status: 'pending' });
   st.set('ib-reqs', reqs); S.cls = { code, id }; save(); return true;
 }
-function myReq() { if (!S.cls) return null; return st.get('ib-reqs', []).find(r => r.id === S.cls.id) || null; }
+function myReq() {
+  if (ONLINE) return S.clsInfo || null;
+  if (!S.cls) return null; const r = st.get('ib-reqs', []).find(x => x.id === S.cls.id); return r ? Object.assign({}, r, { nom: clsName(r.code) }) : null;
+}
+async function joinAny(code, name, msgEl) {
+  if (!ONLINE) return joinClass(code, name, msgEl);
+  if (code.length !== 6) { msgEl.className = 'fb show bad'; msgEl.textContent = 'Sinf kodi 6 ta belgidan iborat boʻlishi kerak.'; return false; }
+  try { const j = await api('join', { name, code }); S.clsInfo = { status: 'pending', code, nom: j.nom }; st.set('ib2', S); return true; }
+  catch (err) { msgEl.className = 'fb show bad'; msgEl.textContent = err.message; return false; }
+}
 function clsName(code) { const c = (st.get('ib2', {}).classes || [{ nom: '5-A', code: 'BOLA5A' }]).find(x => x.code === code); return c ? c.nom : (code === 'BOLA5A' ? '5-A' : code); }
 
 /* ---------- ASOSIY ---------- */
@@ -149,8 +178,8 @@ R.asosiy = () => {
   const stories = [['📰', 'Yangiliklar', 'data-story="news"'], ['📚', 'Kutubxona', 'data-go="#kutubxona"'], ['🎡', 'Baraban', 'data-go="#baraban"'], ['⚡', 'Tezkor raund', 'data-go="#tezkor"'], ['🤖', 'AI-yordamchi', 'data-story="ai"']];
   if (te) stories.push(['🛠️', 'Ustoz paneli', 'data-go="#ustoz"']);
   let cls = '';
-  if (te) cls = teacherClasses().map(c => `<button class="tile" data-go="#sinflar">${esc(c.nom)}<small>${c.n} aʼzo</small></button>`).join('') + '<button class="tile dash" data-go="#sinflar"><span>+</span>Sinf qoʻshish</button>';
-  else { const r = myReq(); cls = r ? `<button class="tile" data-go="#sinflar">${esc(clsName(r.code))}<small>${r.status === 'approved' ? 'Aʼzosiz ✓' : r.status === 'pending' ? 'Tasdiqlash kutilmoqda' : 'Rad etildi'}</small></button>` : ''; cls += `<button class="tile dash" data-go="#sinflar"><span>+</span>${r ? 'Sinfni koʻrish' : 'Sinfga qoʻshilish'}</button>`; }
+  if (te) cls = (ONLINE ? (S.tcls || []).map(c => ({ nom: c.nom, n: c.members.length })) : teacherClasses()).map(c => `<button class="tile" data-go="#sinflar">${esc(c.nom)}<small>${c.n} aʼzo</small></button>`).join('') + '<button class="tile dash" data-go="#sinflar"><span>+</span>Sinf qoʻshish</button>';
+  else { const r = myReq(); cls = r ? `<button class="tile" data-go="#sinflar">${esc(r.nom)}<small>${r.status === 'approved' ? 'Aʼzosiz ✓' : r.status === 'pending' ? 'Tasdiqlash kutilmoqda' : 'Rad etildi'}</small></button>` : ''; cls += `<button class="tile dash" data-go="#sinflar"><span>+</span>${r ? 'Sinfni koʻrish' : 'Sinfga qoʻshilish'}</button>`; }
   const last = S.last && MAV[S.last];
   const nT = D.mavzular.length, nDone = D.mavzular.filter(m => S.best[m.id] != null).length;
   V(`<section class="stories">${stories.map(s => `<button class="story" ${s[2]}><span class="ring"><i>${s[0]}</i></span><small>${s[1]}</small></button>`).join('')}</section>
@@ -447,24 +476,36 @@ R.tezkor = () => {
 
 /* ---------- SINFLARIM ---------- */
 const EXAMS = [['Algoritmlar boʻyicha nazorat testi', 'bolim-b3', '20-dekabr'], ['Internet va xavfsizlik', 'bolim-b2', '27-dekabr']];
-R.sinflar = () => S.role === 'te' ? sinfTeacher() : sinfStudent();
+R.sinflar = () => S.role === 'te' ? (ONLINE ? sinfTeacherOnline() : sinfTeacher()) : sinfStudent();
+let BOARD = null;
+async function loadBoard() { if (!ONLINE) return null; try { BOARD = (await api('board')).list; } catch (e) {} return BOARD; }
 function sinfStudent() {
   const r = myReq();
   let body;
   if (!r) body = `<form class="card stack" id="jf"><h3>Sinfga qoʻshilish</h3><p class="mut" style="margin:0">Ustozingiz bergan 6 belgili sinf kodini kiriting. Ustoz tasdiqlagach, sinf imtihonlari va reytingi ochiladi.</p>
-    <label>Sinf kodi<input id="jc" maxlength="6" value="${esc(startCode)}" placeholder="Masalan: BOLA5A" style="text-transform:uppercase" autocomplete="off"></label><button class="btn wide">Soʻrov yuborish</button><div class="fb" id="jm"></div><p class="mut small" style="margin:0">Prototip uchun kod: <b>BOLA5A</b></p></form>`;
-  else if (r.status === 'pending') body = `<div class="card" style="text-align:center"><div style="font-size:44px">⏳</div><h3>Soʻrov yuborildi</h3><p class="mut">«${esc(clsName(r.code))}» sinfi ustozi tasdiqlashini kuting. Tasdiqlangach, bu sahifa oʻzi yangilanadi.</p><button class="btn ghost sm" id="jx">Soʻrovni bekor qilish</button></div>`;
+    <label>Sinf kodi<input id="jc" maxlength="6" value="${esc(startCode)}" placeholder="Masalan: BOLA5A" style="text-transform:uppercase" autocomplete="off"></label><button class="btn wide">Soʻrov yuborish</button><div class="fb" id="jm"></div><p class="mut small" style="margin:0">Namunaviy sinf kodi: <b>BOLA5A</b></p></form>`;
+  else if (r.status === 'pending') body = `<div class="card" style="text-align:center"><div style="font-size:44px">⏳</div><h3>Soʻrov yuborildi</h3><p class="mut">«${esc(r.nom)}» sinfi ustozi tasdiqlashini kuting. Tasdiqlangach, bu sahifa oʻzi yangilanadi.</p><button class="btn ghost sm" id="jx">Soʻrovni bekor qilish</button></div>`;
   else if (r.status === 'rejected') body = `<div class="card" style="text-align:center"><div style="font-size:44px">❌</div><h3>Soʻrov rad etildi</h3><p class="mut">Sinf kodini tekshirib, qayta yuboring.</p><button class="btn sm" id="jx">Qayta urinish</button></div>`;
   else {
-    const cn = clsName(r.code), mates = D.oquvchilar.filter(o => o[1] === cn).concat([[S.name + ' (siz)', cn, S.xp]]).sort((a, b) => b[2] - a[2]);
-    body = `<div class="card head"><div><h2>${esc(cn)} sinfi</h2><p>${mates.length + 23} aʼzo · Informatika 5-sinf</p></div><span class="chip ok">Aʼzosiz ✓</span></div>
+    const cn = r.nom;
+    let mates;
+    if (ONLINE && BOARD) mates = BOARD.filter(o => o.cls === cn).map(o => [o.uid === S.uid ? o.name + ' (siz)' : o.name, cn, o.uid === S.uid ? S.xp : o.xp]);
+    else mates = D.oquvchilar.filter(o => o[1] === cn).map(o => [o[0], o[1], o[2]]);
+    if (!mates.some(o => o[0].includes('(siz)'))) mates.push([S.name + ' (siz)', cn, S.xp]);
+    mates.sort((a, b) => b[2] - a[2]);
+    body = `<div class="card head"><div><h2>${esc(cn)} sinfi</h2><p>${ONLINE ? mates.length : mates.length + 23} aʼzo · Informatika 5-sinf</p></div><span class="chip ok">Aʼzosiz ✓</span></div>
     <h2 class="sec">Imtihonlarim</h2>${EXAMS.map(x => `<button class="row" data-go="#quiz/${x[1]}"><span class="ic" style="background:var(--orabg)">📋</span><span class="tx"><b>${esc(x[0])}</b><small>Muddat: ${x[2]} · ${BOL[x[1].slice(6)].mavzular.length * 2} savol</small></span><span class="go">›</span></button>`).join('')}
-    <h2 class="sec">Sinf reytingi</h2><div class="lb">${mates.map((o, i) => lbRow(i + 1, o[0], 'XP', o[2], o[0].includes('(siz)'))).join('')}</div>`;
+    <h2 class="sec">Sinf reytingi</h2><div class="lb">${mates.map((o, i) => lbRow(i + 1, o[0], 'XP', o[2], o[0].includes('(siz)'))).join('')}</div>${ONLINE ? '' : '<p class="mut small">Sinfdoshlar namunaviy (shartli).</p>'}`;
   }
   V(`<div class="card head"><div><h2>Mening sinfim</h2><p>Sinfga qoʻshiling, imtihonlarni bajaring va sinfdoshlar bilan bellashing</p></div></div><div style="margin-top:10px">${body}</div>`);
-  if ($('#jf')) $('#jf').onsubmit = e => { e.preventDefault(); if (joinClass($('#jc').value.trim().toUpperCase(), S.name, $('#jm'))) { toast('Soʻrov ustozga yuborildi'); route(); } };
-  if ($('#jx')) $('#jx').onclick = () => { const reqs = st.get('ib-reqs', []).filter(x => x.id !== S.cls.id); st.set('ib-reqs', reqs); S.cls = null; save(); route(); };
-  if (r && r.status === 'pending') timers.push(setInterval(() => { const n = myReq(); if (n && n.status !== 'pending') { if (n.status === 'approved') toast('Ustoz soʻrovingizni tasdiqladi!'); route(); } }, 2000));
+  if ($('#jf')) $('#jf').onsubmit = async e => { e.preventDefault(); const btn = $('#jf button'); btn.disabled = true; const ok = await joinAny($('#jc').value.trim().toUpperCase(), S.name, $('#jm')); btn.disabled = false; if (ok) { toast('Soʻrov ustozga yuborildi'); route(); } };
+  if ($('#jx')) $('#jx').onclick = async () => {
+    if (ONLINE) { try { await api('leave'); } catch (e) {} S.clsInfo = null; }
+    else { const reqs = st.get('ib-reqs', []).filter(x => !S.cls || x.id !== S.cls.id); st.set('ib-reqs', reqs); S.cls = null; }
+    save(); route();
+  };
+  if (r && r.status === 'pending') timers.push(setInterval(async () => { if (ONLINE) await refreshMe(); const n = myReq(); if (!n || n.status !== 'pending') { if (n && n.status === 'approved') { toast('Ustoz soʻrovingizni tasdiqladi!'); syncSoon(); } route(); } }, ONLINE ? 3000 : 2000));
+  if (r && r.status === 'approved' && ONLINE && !sinfStudent.loaded) { sinfStudent.loaded = true; loadBoard().then(() => { if (location.hash === '#sinflar') route(); setTimeout(() => { sinfStudent.loaded = false; }, 4000); }); }
 }
 let sampleReqs = D.reqs.map((r, i) => ({ id: 's' + i, name: r[0], time: r[1], code: 'BOLA5A', status: 'pending', sample: true }));
 function sinfTeacher() {
@@ -493,6 +534,34 @@ function sinfTeacher() {
   timers.push(setInterval(() => { const cur = st.get('ib-reqs', []).filter(r => r.status === 'pending').length; if (cur !== reqs.filter(r => r.status === 'pending').length) { $('#view').onclick = null; route(); } }, 2500));
 }
 addEventListener('storage', e => { if (e.key === 'ib-reqs' && /^#?(sinflar|asosiy)?$/.test(location.hash.replace('#', ''))) route(); });
+
+let TOPEN = {};
+function sinfTeacherOnline() {
+  const draw = () => {
+    const cls = S.tcls || [], pend = cls.flatMap(c => c.pending.map(p => Object.assign({ code: c.code, nom: c.nom }, p)));
+    const base = location.origin + location.pathname;
+    V(`<div class="card head"><div><h2>Sinflarim</h2><p>Sinflaringizni oching, oʻquvchilarni taklif qiling va statistikani kuzating</p></div><span class="chip ok">● jonli</span></div>
+    ${pend.length ? `<div class="card" style="margin-top:10px;border-color:#f3c3c3;background:#fff6f6"><div class="head"><h3>Yangi soʻrovlar: ${pend.length}</h3><span class="chip bad">kutilmoqda</span></div>
+     ${pend.map(r => `<div class="row"><span class="ic">🎒</span><span class="tx"><b>${esc(r.name)}</b><small>${esc(r.nom)} · ${esc(r.time)}</small></span><button class="btn sm" data-ok="${r.code}|${r.uid}" aria-label="Tasdiqlash">✓</button><button class="btn ghost sm" data-no="${r.code}|${r.uid}" aria-label="Rad etish">✕</button></div>`).join('')}</div>` : `<div class="notice">📭<span>Yangi soʻrovlar yoʻq. Oʻquvchi sinf kodi bilan kirsa, shu yerda darhol paydo boʻladi.</span></div>`}
+    <h2 class="sec">Sinflar</h2>
+    ${S.tcls ? cls.map(c => `<div class="card" style="padding:12px"><div class="row" style="border:0;padding:0" data-tog="${c.code}"><span class="ic">🎓</span><span class="tx"><b>${esc(c.nom)}</b><small>👥 ${c.members.length} aʼzo · kod: <b>${c.code}</b>${c.pending.length ? ' · ' + c.pending.length + ' ta soʻrov' : ''}</small></span><a class="btn ghost sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(base + '?startapp=class-' + c.code)}&text=${encodeURIComponent('InfoBola: ' + c.nom + ' sinfiga qoʻshiling! Sinf kodi: ' + c.code)}">Ulashish</a><span class="go">${TOPEN[c.code] ? '▾' : '›'}</span></div>
+      ${TOPEN[c.code] ? (c.members.length ? `<table style="margin-top:8px"><tr><th>#</th><th>Oʻquvchi</th><th class="num">XP</th><th class="num">Testlar</th><th class="num">Oʻrt.</th><th></th></tr>${c.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}<div class="mut small">${esc(m.seen || '')}</div></td><td class="num"><b>${m.xp || 0}</b></td><td class="num">${m.tests || 0}</td><td class="num">${m.avg || 0}%</td><td class="num"><button class="btn ghost sm" data-del="${c.code}|${m.uid}" aria-label="Sinfdan chiqarish">✕</button></td></tr>`).join('')}</table>` : '<p class="mut small" style="margin:8px 0 0">Hali aʼzolar yoʻq. Sinf kodini oʻquvchilarga yuboring.</p>') : ''}</div>`).join('') : '<p class="mut">Yuklanmoqda…</p>'}
+    <form class="aiform" id="nc"><input id="ncn" maxlength="12" placeholder="Yangi sinf nomi, masalan 5-B" aria-label="Yangi sinf nomi"><button class="btn sm">+ Sinf qoʻshish</button></form><div class="fb" id="ncm"></div>
+    <h2 class="sec">Imtihonlar</h2>${EXAMS.map(x => `<div class="row"><span class="ic" style="background:var(--orabg)">📋</span><span class="tx"><b>${esc(x[0])}</b><small>Muddat: ${x[2]} · barcha sinflarga</small></span><span class="chip ok">faol</span></div>`).join('')}
+    <button class="banner alt" data-go="#ustoz"><span class="bi">🛠️</span><span><b>Ustoz paneli</b><small>Video biriktirish, AI test generatori, test sinovi natijalari</small></span><span class="ar">→</span></button>`);
+    $('#view').onclick = async e => {
+      const t = e.target.closest('[data-tog]'); if (t && !e.target.closest('a')) { TOPEN[t.dataset.tog] = !TOPEN[t.dataset.tog]; draw(); return; }
+      const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]'), del = e.target.closest('[data-del]');
+      const el = ok || no || del; if (!el) return; const [code, uid] = (el.dataset.ok || el.dataset.no || el.dataset.del).split('|'); el.disabled = true;
+      try { if (del) await api('remove', { code, uid }); else await api('decide', { code, uid, status: ok ? 'approved' : 'rejected' }); toast(ok ? 'Oʻquvchi sinfga qoʻshildi' : no ? 'Soʻrov rad etildi' : 'Oʻquvchi sinfdan chiqarildi'); if (ok) TOPEN[code] = true; await load(); }
+      catch (err) { toast(err.message); el.disabled = false; }
+    };
+    $('#nc').onsubmit = async e => { e.preventDefault(); const n = $('#ncn').value.trim(); if (!n) return; try { const j = await api('classadd', { nom: n }); toast(j.nom + ' sinfi yaratildi · kod: ' + j.code); await load(); } catch (err) { const m = $('#ncm'); m.className = 'fb show bad'; m.textContent = err.message; } };
+  };
+  let lastJ = '';
+  const load = async () => { try { const j = await api('classes'); const js = JSON.stringify(j.classes); if (js !== lastJ || !S.tcls) { lastJ = js; S.tcls = j.classes; st.set('ib2', S); if (location.hash === '#sinflar' && !$('#ncn:focus')) draw(); } } catch (err) { if (/kodi/.test(err.message)) { toast('Ustoz kodi eskirgan — qayta kiring'); } } };
+  draw(); load(); timers.push(setInterval(load, 3000));
+}
 
 /* ---------- USTOZ PANELI ---------- */
 R.ustoz = () => {
@@ -537,7 +606,8 @@ function renderFb() {
 function fbTeacher() {
   $('#fbAdd').onclick = () => { const lines = $('#fbIn').value.split(/\n+/).map(x => x.trim()).filter(Boolean), m = $('#fbInMsg'); m.className = 'fb show'; let ok = 0, bad = 0; const list = st.get('ib-fb', []);
     lines.forEach(l => { const i = l.indexOf('IBFIKR1'); if (i < 0) return; const c = l.slice(i).split(/\s/)[0]; if (parseCode(c)) { if (!list.includes(c)) list.push(c); ok++; } else bad++; }); st.set('ib-fb', list); m.textContent = 'Qoʻshildi: ' + ok + (bad ? ', oʻqib boʻlmadi: ' + bad : ''); $('#fbIn').value = ''; renderFb(); };
-  $('#fbClr').onclick = () => { st.set('ib-fb', []); renderFb(); toast('Javoblar oʻchirildi'); };
+  $('#fbClr').onclick = async () => { st.set('ib-fb', []); if (ONLINE) { try { await api('fbclear'); } catch (e) {} } renderFb(); toast('Javoblar oʻchirildi'); };
+  if (ONLINE) api('fblist').then(j => { const list = st.get('ib-fb', []); j.list.forEach(c => { if (parseCode(c) && !list.includes(c)) list.push(c); }); st.set('ib-fb', list); renderFb(); const m = $('#fbInMsg'); if (m) { m.className = 'fb show ok'; m.textContent = 'Serverdan ' + j.list.length + ' ta javob yuklandi. Yangi javoblar avtomatik keladi.'; } }).catch(() => {});
   $('#fbSum').onclick = async () => { const { rs, avg, all } = fbStats(); if (!rs.length) { toast('Avval javoblarni qoʻshing'); return; }
     const t = 'InfoBola test sinovi natijalari\nJavoblar soni: ' + rs.length + '; umumiy oʻrtacha: ' + f1(all) + '/5\n' + D.survey.map((q, i) => `${i + 1}. ${q} — ${rs.map(r => r.sc[i]).join(', ')} (oʻrtacha ${f1(avg[i])})`).join('\n') + '\n\n' + rs.map(r => `${r.name} (${r.role})\nYoqdi: ${r.a[0] || '—'}\nKamchilik: ${r.a[1] || '—'}\nTaklif: ${r.a[2] || '—'}`).join('\n\n');
     try { await navigator.clipboard.writeText(t); toast('Natija nusxalandi'); } catch (e) { $('#fbIn').value = t; toast('Natija maydonga chiqarildi — qoʻlda nusxalang'); } };
@@ -560,6 +630,7 @@ R.fikr = () => {
     $('#fbCode').textContent = code; $('#fbOut').hidden = false;
     $('#fbTg').href = 'https://t.me/share/url?url=' + encodeURIComponent(location.origin + location.pathname) + '&text=' + encodeURIComponent('InfoBola fikr-mulohaza:\n' + code);
     const list = st.get('ib-fb', []); if (!list.includes(code)) { list.push(code); st.set('ib-fb', list); }
+    if (ONLINE) api('fbsend', { fb: code }).then(() => toast('Javob muallifga avtomatik yuborildi')).catch(() => {});
     if (!prog('_fb').sent) once('_fb', 'sent', 10, 10, 'Fikr uchun rahmat!');
     $('#fbOut').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
@@ -570,20 +641,27 @@ R.fikr = () => {
 let rkMode = 'st', rkPer = 'week', rkCls = '';
 function lbRow(n, name, sub, pts, me) { return `<div class="row${me ? ' me' : ''}"><span class="rk ${n <= 3 ? 'g' + n : ''}">${n <= 3 ? ['🥇', '🥈', '🥉'][n - 1] : n}</span><span class="tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="pts">${pts}</span></div>`; }
 R.reyting = () => {
-  const myCls = S.role === 'st' && myReq() && myReq().status === 'approved' ? clsName(myReq().code) : '';
+  const myCls = S.role === 'st' && myReq() && myReq().status === 'approved' ? myReq().nom : '';
   const k = rkPer === 'week' ? .3 : 1;
   let rows;
-  if (rkMode === 'st') {
+  const live = ONLINE && BOARD && BOARD.length;
+  if (live && rkMode === 'st') {
+    rows = BOARD.filter(o => !rkCls || o.cls === rkCls).map(o => [o.uid === S.uid ? o.name + ' (siz)' : o.name, o.cls + ' sinf', o.uid === S.uid ? S.xp : o.xp, o.uid === S.uid]);
+  } else if (live) {
+    const agg = {}; BOARD.forEach(o => { agg[o.cls] = (agg[o.cls] || 0) + (o.uid === S.uid ? S.xp : o.xp); });
+    rows = Object.entries(agg).map(([c, v]) => [c + ' sinf', 'Informatika 5-sinf', v, c === myCls]);
+  } else if (rkMode === 'st') {
     rows = D.oquvchilar.filter(o => !rkCls || o[1] === rkCls).map(o => [o[0], o[1] + ' sinf', Math.round(o[2] * k), false]);
     if (S.role === 'st' && S.xp > 0 && (!rkCls || rkCls === myCls)) rows.push([S.name + ' (siz)', (myCls ? myCls + ' sinf' : 'sinfsiz'), S.xp, true]);
   } else rows = D.sinflar.map(c => [c[0] + ' sinf', 'Informatika 5-sinf', Math.round(c[1] * k) + (c[0] === myCls ? S.xp : 0), c[0] === myCls]);
   rows.sort((a, b) => b[2] - a[2]);
   V(`<div class="card head"><div><h2>${rkMode === 'st' ? 'Oʻquvchilar' : 'Sinflar'} reytingi</h2><p>Testlar, baraban va tezkor raundda toʻplangan ⭐ XP boʻyicha</p></div><div class="tog"><button data-p="week" class="${rkPer === 'week' ? 'on' : ''}">Bu hafta</button><button data-p="all" class="${rkPer === 'all' ? 'on' : ''}">Mavsum</button></div></div>
   <div class="seg" style="margin-top:12px"><button data-m="st" class="${rkMode === 'st' ? 'on' : ''}">🎒 Oʻquvchilar</button><button data-m="cl" class="${rkMode === 'cl' ? 'on' : ''}">👥 Sinflar</button></div>
-  ${rkMode === 'st' ? `<select id="rkc" aria-label="Sinf filtri"><option value="">Barcha sinflar</option>${D.sinflar.map(c => `<option ${rkCls === c[0] ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>` : ''}
+  ${rkMode === 'st' ? `<select id="rkc" aria-label="Sinf filtri"><option value="">Barcha sinflar</option>${(live ? [...new Set(BOARD.map(o => o.cls))] : D.sinflar.map(c => c[0])).map(c => `<option ${rkCls === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
   ${S.role === 'st' && !S.xp ? '<div class="notice">🏆<span>Siz hali roʻyxatda yoʻqsiz</span><button class="btn sm" data-go="#viktorina">Mashq qilish</button></div>' : ''}
   <div class="lb" style="margin-top:12px">${rows.map((r, i) => lbRow(i + 1, r[0], r[1], r[2], r[3])).join('')}</div>
-  <p class="mut small">Prototipda boshqa oʻquvchilar maʼlumoti namunaviy (shartli).</p>`);
+  <p class="mut small">${live ? 'Haqiqiy natijalar · har bir oʻquvchi sinfga qoʻshilgach roʻyxatga tushadi.' : 'Boshqa oʻquvchilar maʼlumoti namunaviy (shartli).'}</p>`);
+  if (ONLINE && !R.reyting.busy) { R.reyting.busy = true; loadBoard().then(() => { if (location.hash === '#reyting') R.reyting(); setTimeout(() => { R.reyting.busy = false; }, 5000); }); }
   $$('.tog button').forEach(b => b.onclick = () => { rkPer = b.dataset.p; R.reyting(); });
   $$('[data-m]').forEach(b => b.onclick = () => { rkMode = b.dataset.m; R.reyting(); });
   if ($('#rkc')) $('#rkc').onchange = e => { rkCls = e.target.value; R.reyting(); };
@@ -592,7 +670,7 @@ R.reyting = () => {
 /* ---------- PROFIL ---------- */
 R.profil = () => {
   const lv = level(), p = S.xp % 200, r = myReq();
-  const roleTxt = S.role === 'te' ? 'Ustoz' : 'Oʻquvchi' + (r && r.status === 'approved' ? ' · ' + clsName(r.code) : '');
+  const roleTxt = S.role === 'te' ? 'Ustoz' : 'Oʻquvchi' + (r && r.status === 'approved' ? ' · ' + r.nom : '');
   const items = [['🏅', 'Nishonlar va sertifikatlar', S.badges.length + ' / ' + BADGES.length + ' ta olingan', 'data-go="#nishonlar"'], ['🪙', 'Tanga tarixi', 'Qachon va nima uchun tanga olingan', 'data-x="hist"'], ['💬', 'Fikr bildirish', 'Platforma haqida soʻrovnoma (3 daqiqa)', 'data-go="#fikr"'], ['📲', 'Bosh ekranga qoʻshish', 'InfoBola’ni bir bosishda oching', 'data-x="home"'], ['❓', 'Yordam kerakmi?', 'Platformadan qanday foydalanish', 'data-x="help"']];
   if (S.role === 'te') items.push(['🛠️', 'Ustoz paneli', 'Video, AI test generatori, test sinovi', 'data-go="#ustoz"']);
   items.push(['🔄', 'Rolni almashtirish', S.role === 'te' ? 'Oʻquvchi sifatida kirish' : 'Ustoz sifatida kirish', 'data-x="role"'], ['🗑️', 'Maʼlumotlarni tozalash', 'Barcha natijalarni oʻchirish', 'data-x="reset"']);
@@ -623,4 +701,5 @@ R.nishonlar = () => {
 window.IB = { D, get S() { return S; } };
 if (S.role) { active(); save(); }
 route(); hud(); checkBadges();
+ready.then(async () => { if (!ONLINE) return; await refreshMe(); syncSoon(); if (S.role && !/^#(quiz|tezkor)/.test(location.hash)) route(); });
 })();

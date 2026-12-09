@@ -11,10 +11,10 @@
 - **Profil** — tanga, XP, daraja, nishonlar va sertifikatlar, fikr bildirish soʻrovnomasi.
 - **Ustoz paneli** — YouTube video biriktirish, AI test generatori, test sinovi natijalari.
 
-Prototip kodlari: sinf — `BOLA5A`, ustoz — `USTOZ`.
+Namunaviy sinf kodi — `BOLA5A`. Ustoz kodi — `TEACHER_CODE` muhit oʻzgaruvchisi (standart: `USTOZ`).
 
 ## Fayllar
-`index.html`, `style.css`, `data.js` (kontent), `app.js` (mantiq), `api/chat.js` (AI), `video_namuna.mp4`.
+`index.html`, `style.css`, `data.js` (kontent), `app.js` (mantiq), `api/chat.js` (AI), `api/db.js` (maʼlumotlar bazasi), `video_namuna.mp4`.
 
 ## AI-yordamchi (Groq)
 Vercel → Project → Settings → Environment Variables:
@@ -22,3 +22,10 @@ Vercel → Project → Settings → Environment Variables:
 - `GROQ_MODEL` — ixtiyoriy; koʻrsatilmasa, mavjud model avtomatik tanlanadi
 
 Kalitni hech qachon kodga yozmang. Tekshirish: `/api/chat` manzilini brauzerda oching.
+
+## Maʼlumotlar bazasi (Upstash Redis)
+Vercel → Project → **Storage** → **Upstash for Redis** (Marketplace) → Create → loyihaga ulang. `KV_REST_API_URL` va `KV_REST_API_TOKEN` oʻzi qoʻshiladi, keyin **Redeploy**.
+Ixtiyoriy: `TEACHER_CODE` — ustoz kirish kodi.
+Tekshirish: `/api/db` → `{"ok":true,"db":true}`. Baza ulanmagan boʻlsa, sayt oflayn rejimda (faqat shu brauzerda) ishlayveradi.
+
+Jonli ishlaydi: oʻquvchi sinf kodi bilan soʻrov yuboradi → ustozda darhol koʻrinadi → tasdiqlash/rad etish → oʻquvchida avtomatik yangilanadi; oʻquvchilar XP va test natijalari ustozga va reytingga boradi; fikr-mulohazalar ustoz paneliga avtomatik keladi.
