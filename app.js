@@ -324,9 +324,9 @@ function aiBox(el, m) {
 R.viktorina = () => {
   V(`<div class="card head"><div><h2>Viktorina</h2><p>Mavzulashtirilgan testlar, baraban va tezkor oʻyinlar — bitta joyda</p></div></div>
   <div class="search"><input id="vs" placeholder="Mavzu yoki nom boʻyicha qidiring…" aria-label="Test qidirish"></div>
-  <div id="vtop"><button class="vbanner" data-go="#baraban"><span class="tag">YANGI</span><b>Omad barabani</b><small>Aylantiring — tasodifiy savolga javob bering va tanga yuting</small><br><span class="cta">Aylantirish →</span><span class="big">🎡</span></button>
+  <div id="vtop"><div class="vrow"><button class="vbanner" data-go="#baraban"><span class="tag">YANGI</span><b>Omad barabani</b><small>Aylantiring — tasodifiy savolga javob bering va tanga yuting</small><br><span class="cta">Aylantirish →</span><span class="big">🎡</span></button>
   <button class="vbanner or" data-go="#tezkor"><b>Tezkor raund · 60 soniya</b><small>Imkon qadar koʻp savolga javob bering${S.speed ? ' · rekord: ' + S.speed : ''}</small><br><span class="cta">Boshlash →</span><span class="big">⚡</span></button>
-  <button class="vbanner gr" data-go="#quiz/aralash"><b>Aralash test</b><small>Barcha mavzulardan 10 ta tasodifiy savol</small><br><span class="cta">Boshlash →</span><span class="big">🎲</span></button>
+  <button class="vbanner gr" data-go="#quiz/aralash"><b>Aralash test</b><small>Barcha mavzulardan 10 ta tasodifiy savol</small><br><span class="cta">Boshlash →</span><span class="big">🎲</span></button></div>
   <h2 class="sec">Mavzu boʻyicha testlar</h2></div>
   <div id="vlist">${D.mavzular.map(qcard).join('')}</div>`);
   $('#vs').oninput = e => { const q = e.target.value.trim().toLowerCase(); $('#vtop').hidden = !!q; $('#vlist').innerHTML = D.mavzular.filter(m => !q || (m.nom + ' ' + BOL[m.bolim].nom).toLowerCase().includes(q)).map(qcard).join('') || '<p class="mut">Hech narsa topilmadi.</p>'; };
