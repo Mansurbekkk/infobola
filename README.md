@@ -11,7 +11,9 @@
 - **Profil** — tanga, XP, daraja, nishonlar va sertifikatlar, fikr bildirish soʻrovnomasi.
 - **Ustoz paneli** — YouTube video biriktirish, AI test generatori, test sinovi natijalari.
 
-Namunaviy sinf kodi — `BOLA5A`. Ustoz kodi — `TEACHER_CODE` muhit oʻzgaruvchisi (standart: `USTOZ`).
+Bosh sahifa → «Roʻyxatdan oʻtish» (oʻquvchi: ism, login, parol, sinf) yoki «Kirish».
+Ustoz hisobi roʻyxatdan oʻtmaydi: login/parol administrator tomonidan beriladi. Oʻzgartirish uchun Vercel’da `TEACHER_LOGIN` va `TEACHER_PASSWORD` muhit oʻzgaruvchilarini kiriting.
+Ustoz kabineti: Boshqaruv, Darslar (video, matn, test, AI bilan savol tuzish), Vazifalar (dars/test/nazorat, muddat, natijalar), Sinflar (oʻquvchilar, parol tiklash), Statistika.
 
 ## Fayllar
 `index.html`, `style.css`, `data.js` (kontent), `app.js` (mantiq), `api/chat.js` (AI), `api/db.js` (maʼlumotlar bazasi), `video_namuna.mp4`.
@@ -28,7 +30,7 @@ Ikkalasidan biri yetadi:
 - **Neon Postgres** — Vercel → Storage → Neon. `DATABASE_URL` oʻzi qoʻshiladi; jadval (`ib_kv`) birinchi soʻrovda avtomatik yaratiladi.
 - **Upstash Redis** — `KV_REST_API_URL` va `KV_REST_API_TOKEN`.
 
-Ulagandan keyin **Redeploy** qiling. Ixtiyoriy: `TEACHER_CODE` — ustoz kirish kodi (standart: `USTOZ`).
+Ulagandan keyin **Redeploy** qiling. 
 Tekshirish: `/api/db` → `{"ok":true,"db":true}`. Baza ulanmagan boʻlsa, sayt oflayn rejimda (faqat shu brauzerda) ishlaydi.
 
 Jonli ishlaydi: oʻquvchi sinf kodi bilan soʻrov yuboradi → ustozda darhol koʻrinadi → tasdiqlash/rad etish → oʻquvchida avtomatik yangilanadi; oʻquvchilar XP va test natijalari ustozga va reytingga boradi; fikr-mulohazalar ustoz paneliga avtomatik keladi.

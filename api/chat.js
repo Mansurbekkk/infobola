@@ -3,6 +3,10 @@
 
 function systemFor(topic, mode) {
   const t = topic ? `«${topic}»` : '5-sinf informatika fanining istalgan mavzusi';
+  if (mode === 'testjson') return `Sen — 5-sinf informatika oʻqituvchisiga yordam beruvchi AI. ${t} mavzusi boʻyicha 10–11 yoshli oʻquvchilar uchun 5 ta test savoli tuz.
+Javobni FAQAT JSON massiv koʻrinishida qaytar, boshqa hech qanday matn yozma:
+[{"q":"savol matni","o":["A variant","B variant","C variant","D variant"],"a":0}]
+Bu yerda "a" — toʻgʻri variantning tartib raqami (0–3). Har savolda aniq bitta toʻgʻri javob boʻlsin, toʻgʻri javob oʻrni har xil boʻlsin. Oʻzbek tilida (lotin yozuvida), sodda va aniq yoz.`;
   if (mode === 'test') return `Sen — 5-sinf informatika oʻqituvchisiga yordam beruvchi AI. ${t} mavzusi boʻyicha 10–11 yoshli oʻquvchilar uchun 5 ta test savoli tuz.
 Har bir savol: raqam, savol matni, A), B), C), D) variantlar va oxirida «Toʻgʻri javob: …». Faqat bitta toʻgʻri javob boʻlsin, chalgʻituvchi variantlar ishonarli boʻlsin.
 Oʻzbek tilida (lotin yozuvida), sodda va aniq yoz. Ortiqcha izoh yozma.`;
@@ -71,7 +75,7 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Savol yoʻq' });
 
   const topic = typeof body.topic === 'string' ? body.topic.slice(0, 100).replace(/[«»`]/g, '') : '';
-  const system = systemFor(topic, body.mode === 'test' ? 'test' : 'chat');
+  const system = systemFor(topic, ['test', 'testjson'].includes(body.mode) ? body.mode : 'chat');
   const errors = [];
   for (const model of await candidates(key)) {
     try {

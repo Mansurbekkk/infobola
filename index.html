@@ -4,30 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f2457">
-<meta name="description" content="InfoBola — 5-sinf informatika: mavzulashtirilgan testlar, viktorinalar, omad barabani, gamifikatsiyalangan topshiriqlar va AI-yordamchi.">
-<title>InfoBola — 5-sinf informatika</title>
+<meta name="description" content="InfoBola — 5-sinf informatika platformasi: videodarslar, AI xulosa, mavzulashtirilgan testlar, omad barabani, AI-yordamchi va ustoz paneli.">
+<title>InfoBola — 5-sinf informatika platformasi</title>
 <link rel="stylesheet" href="style.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-<div class="app">
- <header class="top" id="top">
-  <button class="brand" data-go="#asosiy" aria-label="Bosh sahifa"><span class="logo">IB</span><b>InfoBola</b></button>
-  <div class="pills">
-   <button class="pill coin" data-go="#profil" title="Tangalar">🪙 <span id="hCoin">0</span></button>
-   <button class="pill xp" data-go="#reyting" title="Tajriba ballari (XP)">⭐ <span id="hXp">0</span></button>
-   <button class="pill fire" data-go="#nishonlar" title="Kunlik seriya">🔥 <span id="hFire">0</span></button>
-  </div>
- </header>
+<div class="app pub" id="app">
+ <header class="top" id="top"></header>
  <main id="view" tabindex="-1"></main>
- <nav class="tabs" id="tabs" aria-label="Asosiy menyu">
-  <button data-go="#asosiy"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Asosiy</span></button>
-  <button data-go="#kutubxona"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg><span>Kutubxona</span></button>
-  <button data-go="#sinflar"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.6 2 5 5"/></svg><span>Sinflarim</span></button>
-  <button data-go="#viktorina"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Viktorina</span></button>
-  <button data-go="#reyting"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>Reyting</span></button>
-  <button data-go="#profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg><span>Profil</span></button>
- </nav>
+ <nav class="tabs" id="tabs" aria-label="Asosiy menyu"></nav>
 </div>
 <div class="sheet" id="sheet" hidden>
  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetT">
