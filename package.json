@@ -1,0 +1,8 @@
+{
+  "name": "infobola",
+  "private": true,
+  "description": "InfoBola — 5-sinf informatika platformasi",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}

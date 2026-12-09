@@ -23,9 +23,12 @@ Vercel → Project → Settings → Environment Variables:
 
 Kalitni hech qachon kodga yozmang. Tekshirish: `/api/chat` manzilini brauzerda oching.
 
-## Maʼlumotlar bazasi (Upstash Redis)
-Vercel → Project → **Storage** → **Upstash for Redis** (Marketplace) → Create → loyihaga ulang. `KV_REST_API_URL` va `KV_REST_API_TOKEN` oʻzi qoʻshiladi, keyin **Redeploy**.
-Ixtiyoriy: `TEACHER_CODE` — ustoz kirish kodi.
-Tekshirish: `/api/db` → `{"ok":true,"db":true}`. Baza ulanmagan boʻlsa, sayt oflayn rejimda (faqat shu brauzerda) ishlayveradi.
+## Maʼlumotlar bazasi
+Ikkalasidan biri yetadi:
+- **Neon Postgres** — Vercel → Storage → Neon. `DATABASE_URL` oʻzi qoʻshiladi; jadval (`ib_kv`) birinchi soʻrovda avtomatik yaratiladi.
+- **Upstash Redis** — `KV_REST_API_URL` va `KV_REST_API_TOKEN`.
+
+Ulagandan keyin **Redeploy** qiling. Ixtiyoriy: `TEACHER_CODE` — ustoz kirish kodi (standart: `USTOZ`).
+Tekshirish: `/api/db` → `{"ok":true,"db":true}`. Baza ulanmagan boʻlsa, sayt oflayn rejimda (faqat shu brauzerda) ishlaydi.
 
 Jonli ishlaydi: oʻquvchi sinf kodi bilan soʻrov yuboradi → ustozda darhol koʻrinadi → tasdiqlash/rad etish → oʻquvchida avtomatik yangilanadi; oʻquvchilar XP va test natijalari ustozga va reytingga boradi; fikr-mulohazalar ustoz paneliga avtomatik keladi.

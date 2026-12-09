@@ -1,17 +1,50 @@
-// InfoBola — maʼlumotlar bazasi API (Vercel serverless + Upstash Redis REST)
-// Vercel → Storage (Marketplace) → Upstash Redis'ni loyihaga ulang: KV_REST_API_URL va KV_REST_API_TOKEN o'zi qo'shiladi.
+// InfoBola — maʼlumotlar bazasi API (Vercel serverless)
+// Neon Postgres (DATABASE_URL) yoki Upstash Redis (KV_REST_API_URL/TOKEN) — qaysi biri ulangan boʻlsa, oʻshani ishlatadi.
 // Ixtiyoriy: TEACHER_CODE — ustoz kirish kodi (standart: USTOZ).
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const PG = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NEON_DATABASE_URL;
 const TEACHER = (process.env.TEACHER_CODE || 'USTOZ').toUpperCase();
+const HAS_DB = !!((URL_ && TOKEN) || PG);
 
-async function r(...cmd) {
+// --- Upstash Redis (REST) ---
+async function redis(cmd) {
   const res = await fetch(URL_, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || j.error) throw new Error(j.error || ('Redis HTTP ' + res.status));
   return j.result;
 }
+
+// --- Neon Postgres: Redis buyruqlarining kichik toʻplami bitta jadvalda ---
+let sqlFn = null, pgReady = null;
+async function q(text, params = []) {
+  if (!sqlFn) { const { neon } = require('@neondatabase/serverless'); sqlFn = neon(PG); }
+  const rows = sqlFn.query ? await sqlFn.query(text, params) : await sqlFn(text, params);
+  return Array.isArray(rows) ? rows : (rows && rows.rows) || [];
+}
+async function pg(cmd) {
+  if (!pgReady) pgReady = q("CREATE TABLE IF NOT EXISTS ib_kv (k text NOT NULL, f text NOT NULL DEFAULT '', v text, PRIMARY KEY (k, f))").catch(e => { pgReady = null; throw e; });
+  await pgReady;
+  const [c, k, f, v] = cmd;
+  switch (c) {
+    case 'PING': await q('SELECT 1'); return 'PONG';
+    case 'GET': { const r = await q("SELECT v FROM ib_kv WHERE k=$1 AND f=''", [k]); return r.length ? r[0].v : null; }
+    case 'SET': await q("INSERT INTO ib_kv(k,f,v) VALUES($1,'',$2) ON CONFLICT (k,f) DO UPDATE SET v=EXCLUDED.v", [k, f]); return 'OK';
+    case 'HGET': { const r = await q('SELECT v FROM ib_kv WHERE k=$1 AND f=$2', [k, f]); return r.length ? r[0].v : null; }
+    case 'HSET': await q('INSERT INTO ib_kv(k,f,v) VALUES($1,$2,$3) ON CONFLICT (k,f) DO UPDATE SET v=EXCLUDED.v', [k, f, v]); return 1;
+    case 'HSETNX': { const r = await q('INSERT INTO ib_kv(k,f,v) VALUES($1,$2,$3) ON CONFLICT (k,f) DO NOTHING RETURNING k', [k, f, v]); return r.length; }
+    case 'HDEL': await q('DELETE FROM ib_kv WHERE k=$1 AND f=$2', [k, f]); return 1;
+    case 'HEXISTS': { const r = await q('SELECT 1 FROM ib_kv WHERE k=$1 AND f=$2', [k, f]); return r.length; }
+    case 'HGETALL': { const r = await q("SELECT f, v FROM ib_kv WHERE k=$1 AND f<>'' ORDER BY f", [k]); return r.flatMap(x => [x.f, x.v]); }
+    case 'RPUSH': await q('INSERT INTO ib_kv(k,f,v) VALUES($1,$2,$3)', [k, String(Date.now()).padStart(15, '0') + Math.random().toString(36).slice(2, 8), f]); return 1;
+    case 'LRANGE': { const r = await q("SELECT v FROM ib_kv WHERE k=$1 AND f<>'' ORDER BY f", [k]); return r.map(x => x.v); }
+    case 'LTRIM': await q("DELETE FROM ib_kv WHERE k=$1 AND f IN (SELECT f FROM ib_kv WHERE k=$1 AND f<>'' ORDER BY f DESC OFFSET 300)", [k]); return 'OK';
+    case 'DEL': await q('DELETE FROM ib_kv WHERE k=$1', [k]); return 1;
+  }
+  throw new Error('Qoʻllab-quvvatlanmaydigan buyruq: ' + c);
+}
+const r = (...cmd) => (URL_ && TOKEN) ? redis(cmd) : pg(cmd);
 const J = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const hall = async key => { const a = (await r('HGETALL', key)) || []; const o = {}; for (let i = 0; i < a.length; i += 2) o[a[i]] = J(a[i + 1]); return o; };
 const str = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
@@ -100,7 +133,7 @@ T.fbclear = async () => { await r('DEL', 'fb'); return { ok: true }; };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!URL_ || !TOKEN) return res.status(req.method === 'GET' ? 200 : 503).json({ ok: false, db: false, error: 'Maʼlumotlar bazasi ulanmagan' });
+  if (!HAS_DB) return res.status(req.method === 'GET' ? 200 : 503).json({ ok: false, db: false, error: 'Maʼlumotlar bazasi ulanmagan' });
   if (req.method === 'GET') { try { await r('PING'); await ensureDefault(); return res.status(200).json({ ok: true, db: true }); } catch (e) { return res.status(200).json({ ok: false, db: false, error: e.message }); } }
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } } b = b || {};
