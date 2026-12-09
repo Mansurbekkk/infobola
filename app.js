@@ -52,9 +52,9 @@ $('#aiform').onsubmit=async e=>{e.preventDefault();const q=$('#aiq').value.trim(
  $('#aiq').value='';addMsg('me',q);aiHist.push({role:'user',content:q});
  const w=addMsg('ai wait','Bola oʻylayapti…');$('#aisend').disabled=true;
  try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiHist.slice(-10)})});
-  const j=await r.json().catch(()=>({}));if(!r.ok||!j.reply)throw new Error(j.error||'xato');
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.reply)throw new Error((j.error||'javob yoʻq')+' [HTTP '+r.status+']');
   w.textContent=j.reply;w.classList.remove('wait');aiHist.push({role:'assistant',content:j.reply});award('ai1',5,'AI-yordamchiga birinchi savol')}
- catch(err){aiHist.pop();w.classList.remove('wait');w.textContent='Hozir AI-yordamchiga ulanib boʻlmadi. Internetni tekshiring yoki tayyor savollardan foydalaning.'}
+ catch(err){aiHist.pop();w.classList.remove('wait');w.textContent='Hozir AI-yordamchiga ulanib boʻlmadi. Tayyor savollardan foydalaning. (Sabab: '+err.message+')'}
  finally{$('#aisend').disabled=false;$('#aiq').focus()}};
 $('#xdone').onclick=()=>{mark('xulosa');step('topshiriq')};
 /* saralash */

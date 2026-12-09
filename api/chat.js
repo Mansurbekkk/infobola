@@ -11,8 +11,9 @@ Qoidalar:
 5. Zararli, xavfli yoki yoshiga mos boʻlmagan soʻrovlarni muloyim rad et va ustoz yoki ota-onaga murojaat qilishni tavsiya qil.`;
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Faqat POST' });
   const key = process.env.GROQ_API_KEY;
+  if (req.method === 'GET') return res.status(200).json({ ok: true, kalit: key ? 'bor' : 'YOʻQ', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Faqat POST' });
   if (!key) return res.status(500).json({ error: 'GROQ_API_KEY sozlanmagan' });
 
   let body = req.body;
