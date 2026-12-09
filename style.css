@@ -88,3 +88,5 @@ footer{max-width:1100px;margin:0 auto;padding:16px max(4vw,16px) 30px;font-size:
 @media(max-width:820px){.grid2,.wheelbox{grid-template-columns:1fr}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.roles,.grid3,.match{grid-template-columns:1fr}.zones{grid-template-columns:1fr}.week{grid-template-columns:repeat(5,minmax(0,1fr));font-size:11px}table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.wheel svg,.bar i{transition:none}}
+
+.aiform{display:flex;gap:8px;margin-top:10px}.aiform input{flex:1;min-width:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--pur) 30%,transparent);border-radius:12px;font:inherit;background:var(--card);color:inherit}.msg.wait{opacity:.6;font-style:italic}#chat{max-height:320px;overflow:auto}

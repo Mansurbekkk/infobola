@@ -45,7 +45,17 @@ $('#vid').addEventListener('ended',()=>{award('video',10,'Video oxirigacha koʻr
 $('#vdone').onclick=()=>{mark('video');step('xulosa')};
 $('#sum').innerHTML=D.summary.map(t=>`<li>${esc(t)}</li>`).join('');
 $('#tq').innerHTML=D.tutor.map((t,i)=>`<button class="btn ghost sm" data-t="${i}">${esc(t[0])}</button>`).join('');
-$('#tq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=D.tutor[b.dataset.t];$('#chat').innerHTML+=`<div class="msg me">${esc(t[0])}</div><div class="msg ai">${esc(t[1])}</div>`};
+const aiHist=[];
+function addMsg(cls,t){const d=document.createElement('div');d.className='msg '+cls;d.textContent=t;$('#chat').appendChild(d);d.scrollIntoView({block:'nearest'});return d}
+$('#tq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=D.tutor[b.dataset.t];addMsg('me',t[0]);addMsg('ai',t[1]);aiHist.push({role:'user',content:t[0]},{role:'assistant',content:t[1]})};
+$('#aiform').onsubmit=async e=>{e.preventDefault();const q=$('#aiq').value.trim();if(!q)return;
+ $('#aiq').value='';addMsg('me',q);aiHist.push({role:'user',content:q});
+ const w=addMsg('ai wait','Bola oʻylayapti…');$('#aisend').disabled=true;
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiHist.slice(-10)})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.reply)throw new Error(j.error||'xato');
+  w.textContent=j.reply;w.classList.remove('wait');aiHist.push({role:'assistant',content:j.reply});award('ai1',5,'AI-yordamchiga birinchi savol')}
+ catch(err){aiHist.pop();w.classList.remove('wait');w.textContent='Hozir AI-yordamchiga ulanib boʻlmadi. Internetni tekshiring yoki tayyor savollardan foydalaning.'}
+ finally{$('#aisend').disabled=false;$('#aiq').focus()}};
 $('#xdone').onclick=()=>{mark('xulosa');step('topshiriq')};
 /* saralash */
 let sel=null,sortFirst=null;

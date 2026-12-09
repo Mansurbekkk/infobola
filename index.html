@@ -90,7 +90,11 @@
    <b>AI-yordamchi Bola</b> <span class="note">— tayyor javob bermaydi, oʻylashga yordam beradi</span>
    <div class="qs" id="tq"></div>
    <div id="chat" aria-live="polite"></div>
-   <p class="note">Prototipda AI-yordamchi oldindan tayyorlangan namunaviy javoblar bilan ishlaydi.</p>
+   <form id="aiform" class="aiform" autocomplete="off">
+    <input id="aiq" maxlength="500" placeholder="Savolingizni yozing… (parol yoki shaxsiy maʼlumot yozmang)" aria-label="AI-yordamchiga savol">
+    <button class="btn sm" id="aisend" type="submit">Yuborish</button>
+   </form>
+   <p class="note" id="ainote">Tayyor savollardan birini bosing yoki oʻz savolingizni yozing.</p>
   </div>
   <button class="btn" id="xdone" style="margin-top:12px">Tushundim — topshiriqqa</button>
  </div>
