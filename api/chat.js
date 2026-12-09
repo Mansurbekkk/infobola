@@ -1,14 +1,20 @@
 // InfoBola — AI-yordamchi «Bola» (Vercel serverless funksiyasi, Groq API)
 // Kalit kodda saqlanmaydi: Vercel → Settings → Environment Variables → GROQ_API_KEY
 
-const SYSTEM = `Sen — «Bola», 5-sinf oʻquvchilari uchun informatika AI-yordamchisisan.
-Joriy mavzu: «Parol va shaxsiy maʼlumotlar xavfsizligi» (kuchli parol, ikki bosqichli tasdiqlash, fishing, shaxsiy maʼlumotlarni himoya qilish).
+function systemFor(topic, mode) {
+  const t = topic ? `«${topic}»` : '5-sinf informatika fanining istalgan mavzusi';
+  if (mode === 'test') return `Sen — 5-sinf informatika oʻqituvchisiga yordam beruvchi AI. ${t} mavzusi boʻyicha 10–11 yoshli oʻquvchilar uchun 5 ta test savoli tuz.
+Har bir savol: raqam, savol matni, A), B), C), D) variantlar va oxirida «Toʻgʻri javob: …». Faqat bitta toʻgʻri javob boʻlsin, chalgʻituvchi variantlar ishonarli boʻlsin.
+Oʻzbek tilida (lotin yozuvida), sodda va aniq yoz. Ortiqcha izoh yozma.`;
+  return `Sen — «Bola», 5-sinf oʻquvchilari uchun informatika AI-yordamchisisan (InfoBola platformasi).
+Joriy mavzu: ${t}. 5-sinf informatika mavzulari: kompyuter qurilmalari, fayl va papkalar, internet, qidiruv, parol xavfsizligi, fishing, algoritmlar, Scratch, matn va grafik muharrirlar.
 Qoidalar:
 1. Faqat oʻzbek tilida (lotin yozuvida), 10–11 yoshli bolaga tushunarli, qisqa (2–5 gap) va samimiy javob ber.
-2. Tayyor javobni darhol aytma: yoʻnaltiruvchi savol, misol yoki maslahat bilan oʻquvchini oʻzi oʻylashga unda.
+2. Tayyor javobni darhol aytma: yoʻnaltiruvchi savol, hayotiy misol yoki maslahat bilan oʻquvchini oʻzi oʻylashga unda. Agar oʻquvchi «meni sinab koʻr» desa, bitta savol ber va javobini kut.
 3. Hech qachon tayyor parol yozib berma. Oʻquvchidan parol, telefon raqami, manzil, kod kabi shaxsiy maʼlumot soʻrama; agar u yozsa — buni hech kimga, hatto AI'ga ham yozmaslik kerakligini muloyim eslat.
-4. Savol mavzudan yoki informatikadan tashqarida boʻlsa, qisqa javob berib, mavzuga qaytar.
+4. Savol informatikadan tashqarida boʻlsa, qisqa javob berib, mavzuga qaytar.
 5. Zararli, xavfli yoki yoshiga mos boʻlmagan soʻrovlarni muloyim rad et va ustoz yoki ota-onaga murojaat qilishni tavsiya qil.`;
+}
 
 const PREFER = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'moonshotai/kimi-k2-instruct', 'qwen/qwen3-32b', 'llama-3.1-8b-instant'];
 let good = null;
@@ -30,8 +36,8 @@ async function candidates(key) {
   return [...new Set(list)].slice(0, 6);
 }
 
-async function ask(key, model, clean) {
-  const body = { model, messages: [{ role: 'system', content: SYSTEM }, ...clean], temperature: 0.6, max_completion_tokens: 1200 };
+async function ask(key, model, clean, system) {
+  const body = { model, messages: [{ role: 'system', content: system }, ...clean], temperature: 0.6, max_completion_tokens: 1500 };
   if (/gpt-oss/.test(model)) body.reasoning_effort = 'low';
   if (/qwen3/.test(model)) body.reasoning_format = 'hidden';
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -55,6 +61,7 @@ module.exports = async (req, res) => {
 
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+  body = body || {};
   const msgs = Array.isArray(body && body.messages) ? body.messages : [];
   const clean = msgs
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
@@ -63,10 +70,12 @@ module.exports = async (req, res) => {
   if (!clean.length || clean[clean.length - 1].role !== 'user')
     return res.status(400).json({ error: 'Savol yoʻq' });
 
+  const topic = typeof body.topic === 'string' ? body.topic.slice(0, 100).replace(/[«»`]/g, '') : '';
+  const system = systemFor(topic, body.mode === 'test' ? 'test' : 'chat');
   const errors = [];
   for (const model of await candidates(key)) {
     try {
-      const out = await ask(key, model, clean);
+      const out = await ask(key, model, clean, system);
       if (out.ok) { good = model; return res.status(200).json({ reply: out.reply || 'Kechirasiz, javob tayyorlay olmadim. Savolni boshqacha yozib koʻring.' }); }
       errors.push(model + ': ' + out.error);
       if (!out.modelProblem) break; // model emas, boshqa xato (kalit, limit) — keyingisini sinamaymiz
