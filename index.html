@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfoBola — 5-sinf informatika</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="top">
+  <div class="logo"><i>🙂</i>InfoBola</div>
+  <nav aria-label="Menyu">
+   <a href="#kirish" data-v="kirish">Kirish</a>
+   <a href="#oquvchi" data-v="oquvchi">Oʻquvchi</a>
+   <a href="#mavzu" data-v="mavzu">Bugungi mavzu</a>
+   <a href="#profil" data-v="profil">Profil</a>
+   <a href="#oqituvchi" data-v="oqituvchi">Oʻqituvchi</a>
+   <a href="#fikr" data-v="fikr">Fikr bildirish</a>
+  </nav>
+  <div class="hud"><span id="hxp">0 XP</span><span id="hlv">1-daraja</span><span id="hst">🔥 4 kun</span></div>
+ </div>
+</header>
+<main>
+<section class="view" id="v-kirish">
+ <h1>InfoBolaʼga xush kelibsiz!</h1>
+ <p class="lead">Avval kim ekaningizni tanlang. Prototipda haqiqiy roʻyxatdan oʻtish yoʻq: kiritilgan maʼlumot hech qayerga yuborilmaydi.</p>
+ <div class="roles">
+  <button class="role" data-role="st"><span style="font-size:40px">🎒</span><span class="big">Men oʻquvchiman</span><span class="note">Oʻqituvchi bergan 6 belgili sinf kodi bilan kiraman</span></button>
+  <button class="role" data-role="te"><span style="font-size:40px">👩‍🏫</span><span class="big">Men oʻqituvchiman</span><span class="note">Sinf yarataman va natijalarni kuzataman</span></button>
+ </div>
+ <div class="card" id="stForm" style="max-width:760px;margin-top:16px" hidden>
+  <h2>Sinfga qoʻshilish</h2>
+  <form id="joinF" style="display:grid;gap:10px;max-width:420px">
+   <label>Sinf kodi<input id="jcode" maxlength="6" placeholder="Masalan: BOLA5A" autocomplete="off"></label>
+   <label>Ismingiz<input id="jname" maxlength="30" placeholder="Masalan: Sardor" autocomplete="off"></label>
+   <button class="btn" type="submit">Soʻrov yuborish</button>
+  </form>
+  <div class="fb" id="jfb" role="status"></div>
+ </div>
+ <div class="card" id="teForm" style="max-width:760px;margin-top:16px" hidden>
+  <h2>Oʻqituvchi hisobi</h2>
+  <p>Haqiqiy platformada oʻqituvchi telefon yoki email orqali tasdiqlanadi, administrator esa maktab maʼlumotlarini tekshirib hisobni faollashtiradi. Prototipda bu bosqich oʻtkazib yuboriladi.</p>
+  <a class="btn" href="#oqituvchi">Oʻqituvchi paneliga oʻtish</a>
+ </div>
+</section>
+
+<section class="view" id="v-oquvchi">
+ <h1 id="hello">Salom, Sardor!</h1>
+ <p class="lead">Bugun ham bitta qadam — va seriyangiz davom etadi.</p>
+ <div class="grid2">
+  <div class="today">
+   <span class="note" style="color:#e7defe">V boʻlim · 23-mavzu · bugungi mavzu</span>
+   <span class="big">Parol va shaxsiy maʼlumotlar xavfsizligi</span>
+   <div class="chain"><span>Video</span><span>AI xulosa</span><span>Topshiriq</span><span>Quiz</span><span>Oʻyin</span></div>
+   <div><a class="btn ora" href="#mavzu">Boshlash</a></div>
+  </div>
+  <div class="card">
+   <div class="stat"><b id="sxp">0</b><div><div style="font-weight:800">XP · <span id="slv">1-daraja</span></div><div class="note">Keyingi darajagacha: <span id="snext">100</span> XP</div></div></div>
+   <div class="bar" style="margin:12px 0"><i id="sbar" style="width:0"></i></div>
+   <div style="font-weight:800">Bu hafta</div>
+   <div class="week"><div class="done">Du<br>✓</div><div class="done">Se<br>✓</div><div class="done">Chor<br>✓</div><div class="now">Pay<br>bugun</div><div>Ju</div></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:18px">
+  <h2>Sinf reytingi (5-A, bu hafta)</h2>
+  <table id="lb"></table>
+  <p class="note">Reyting faqat sinf ichida va har dushanba yangidan boshlanadi. Ismlar namunaviy.</p>
+ </div>
+</section>
+
+<section class="view" id="v-mavzu">
+ <div class="note">V boʻlim · Internet va kiberxavfsizlik · 23-mavzu</div>
+ <h1>Parol va shaxsiy maʼlumotlar xavfsizligi</h1>
+ <div class="steps" id="steps"><button data-s="video">1. Video</button><button data-s="xulosa">2. AI xulosa</button><button data-s="topshiriq">3. Topshiriq</button><button data-s="quiz">4. Quiz</button><button data-s="oyin">5. Oʻyin</button></div>
+ <div class="card sv" id="s-video">
+  <h2>«Kuchli parol siri»</h2>
+  <video id="vid" controls preload="metadata" src="video_namuna.mp4"></video>
+  <p class="note">Multfilm-videodars namunasi (69 soniya, subtitrli). Oxirigacha koʻrsangiz +10 XP.</p>
+  <button class="btn" id="vdone">Koʻrdim — davom etish</button>
+ </div>
+ <div class="card sv" id="s-xulosa">
+  <h2>Mavzu xulosasi</h2>
+  <ol class="sum" id="sum"></ol>
+  <p class="note">Platformada xulosa AI yordamida mavzu matni va video transkriptidan yaratiladi va administrator tomonidan tekshiriladi.</p>
+  <div class="tutor">
+   <b>AI-yordamchi Bola</b> <span class="note">— tayyor javob bermaydi, oʻylashga yordam beradi</span>
+   <div class="qs" id="tq"></div>
+   <div id="chat" aria-live="polite"></div>
+   <p class="note">Prototipda AI-yordamchi oldindan tayyorlangan namunaviy javoblar bilan ishlaydi.</p>
+  </div>
+  <button class="btn" id="xdone" style="margin-top:12px">Tushundim — topshiriqqa</button>
+ </div>
+ <div class="card sv" id="s-topshiriq">
+  <h2>1) Parollarni saralang</h2>
+  <p class="note">Parolni sudrab olib boring yoki avval parolni, keyin guruhni bosing.</p>
+  <div class="pool" id="pool"></div>
+  <div class="zones" id="zones"></div>
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="c1">Tekshirish</button><button class="btn ghost" id="r1">Qaytadan</button></div>
+  <div class="fb" id="f1" role="status"></div>
+  <h2 style="margin-top:26px">2) Juftini toping</h2>
+  <p class="note">Chapdagi soʻzni, keyin uning maʼnosini bosing.</p>
+  <div class="match"><div id="mL" style="display:grid;gap:8px"></div><div id="mR" style="display:grid;gap:8px"></div></div>
+  <div class="fb" id="f2" role="status"></div>
+ </div>
+ <div class="card sv" id="s-quiz">
+  <h2>Quiz</h2>
+  <div class="bar" style="margin:6px 0 14px"><i id="qbar" style="width:0"></i></div>
+  <div id="qbox"></div>
+  <div class="fb" id="f3" role="status"></div>
+  <div style="margin-top:12px"><button class="btn" id="nx" hidden>Keyingi savol</button></div>
+ </div>
+ <div class="card sv" id="s-oyin">
+  <h2>Omad charxi</h2>
+  <div class="wheelbox">
+   <div class="wheel"><div class="pin"></div><svg id="wh" viewBox="-100 -100 200 200" role="img" aria-label="Omad charxi"></svg></div>
+   <div><p>Charxni aylantiring: tushgan sektor savolning XP qiymatini belgilaydi, savol oʻtilgan mavzulardan tasodifiy tanlanadi.</p>
+    <button class="btn ora" id="spin">Aylantirish</button>
+    <div id="gq" style="margin-top:14px"></div><div class="fb" id="f4" role="status"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-profil">
+ <h1>Mening profilim</h1>
+ <div class="grid2">
+  <div class="card"><div class="stat"><span style="font-size:60px">🙂</span><div><div class="big" style="font-size:26px;font-weight:800" id="pname">Sardor</div><div class="note">5-A sinf · <span id="plv">1-daraja</span></div></div></div>
+   <div class="bar" style="margin:14px 0"><i id="pbar" style="width:0"></i></div><div class="note">Har 100 XP = 1 daraja</div></div>
+  <div class="card"><h2>Nishonlar</h2><div class="badges" id="bdg"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-oqituvchi">
+ <h1>Oʻqituvchi paneli</h1>
+ <p class="lead">5-A sinf · oʻquvchilar va natijalar namunaviy (shartli) maʼlumotlar.</p>
+ <div class="grid3">
+  <div class="card"><div class="note">Sinf kodi</div><div class="code">BOLA5A</div><div class="note">Oʻquvchilar shu kod bilan qoʻshiladi</div></div>
+  <div class="card"><div class="note">Oʻquvchilar</div><div class="big" style="font-size:34px;font-weight:800;color:var(--pur)" id="tcount">26</div><div class="note">faol hisoblar</div></div>
+  <div class="card"><div class="note">Bugungi mavzuni yakunlaganlar</div><div class="big" style="font-size:34px;font-weight:800;color:var(--pur)">18 / 26</div><div class="note">69%</div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Sinfga qoʻshilish soʻrovlari</h2><table id="req"></table></div>
+ <div class="card" style="margin-top:16px"><h2>Mavzular boʻyicha oʻzlashtirish</h2><table id="rep"></table>
+  <p class="note"><b>Tavsiya:</b> «Fishing va firibgarlikni tanish» mavzusini sinfda qayta koʻrib chiqing — oʻzlashtirish 60% dan past.</p></div>
+ <div class="card" style="margin-top:16px"><h2>AI bilan test yaratish</h2>
+  <p>Mavzuni tanlang — AI mavzu matniga tayanib savollar qoralamasini tuzadi, siz tahrirlab nashr qilasiz.</p>
+  <button class="btn" id="aigen">«Parol va shaxsiy maʼlumotlar» boʻyicha 3 ta savol</button>
+  <div id="aiout" style="margin-top:12px"></div>
+  <p class="note">Prototipda oldindan tayyorlangan namunaviy qoralama koʻrsatiladi.</p></div>
+ <div class="card" style="margin-top:16px"><h2>Test sinovi: foydalanuvchilar fikri</h2>
+  <p>Kursdoshlardan kelgan javob kodlarini (har biri yangi qatordan, <code>IBFIKR1</code> bilan boshlanadi) shu yerga qoʻying.</p>
+  <textarea id="fbIn" placeholder="IBFIKR1;..."></textarea>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="fbAdd" type="button">Javoblarni qoʻshish</button><button class="btn ghost" id="fbSum" type="button">Natijani nusxalash</button><button class="btn ghost" id="fbClr" type="button">Tozalash</button></div>
+  <div class="fb" id="fbInMsg" role="status"></div>
+  <div id="fbRes" style="margin-top:12px;overflow-x:auto"></div></div>
+</section>
+<section class="view" id="v-fikr">
+ <h1>Kurs haqida fikringiz</h1>
+ <p class="lead">Prototipni sinab koʻrganingizdan keyin 3 daqiqa vaqt ajrating. Har bir fikrga 1 dan 5 gacha baho bering: 1 — umuman qoʻshilmayman, 5 — toʻliq qoʻshilaman.</p>
+ <form class="card" id="fbF">
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px" class="fbtop">
+   <label>Ismingiz (ixtiyoriy)<input id="fbName" maxlength="40" autocomplete="off"></label>
+   <label>Qaysi rolda sinadingiz<select id="fbRole" style="font:16px Nunito,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option>Oʻquvchi va oʻqituvchi</option><option>Oʻquvchi</option><option>Oʻqituvchi</option></select></label>
+  </div>
+  <div id="fbQ"></div>
+  <label style="display:block;margin-top:14px"><b>Sizga eng koʻp nima yoqdi?</b><textarea id="fbA1" maxlength="500"></textarea></label>
+  <label style="display:block;margin-top:10px"><b>Qanday kamchilik yoki qiyinchilikka duch keldingiz?</b><textarea id="fbA2" maxlength="500"></textarea></label>
+  <label style="display:block;margin-top:10px"><b>Kursni yaxshilash uchun taklifingiz</b><textarea id="fbA3" maxlength="500"></textarea></label>
+  <button class="btn" type="submit" style="margin-top:14px">Yuborish</button>
+  <div class="fb" id="fbMsg" role="status"></div>
+ </form>
+ <div class="card" id="fbOut" style="margin-top:16px" hidden>
+  <h2>Rahmat! Javobingizni muallifga yuboring</h2>
+  <p>Quyidagi kod sizning javobingiz. Uni Telegram orqali yuboring yoki nusxalab, muallifga joʻnating.</p>
+  <pre class="code" id="fbCode"></pre>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn ora" id="fbTg" target="_blank" rel="noopener">Telegram orqali yuborish</a><button class="btn ghost" id="fbCopy" type="button">Nusxalash</button></div>
+ </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<footer>InfoBola elektron oʻquv kursi prototipi · Matnlar, mashqlar, rasmlar va video muallif tomonidan yaratilgan · CC BY 4.0</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
