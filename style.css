@@ -318,3 +318,4 @@ details summary{cursor:pointer}
 .arow{display:grid;grid-template-columns:28px 190px 1fr;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.arow b{font-weight:600;word-break:break-word}.arow a{color:var(--acc,#4f46e5)}
 @media(max-width:600px){.arow{grid-template-columns:24px 1fr}.arow b{grid-column:2}}
 .lfoot{text-align:center}.lfoot a{color:inherit}
+.acard{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.18);font-size:14px}.acard:empty{display:none}.acard a{color:inherit;text-decoration:underline}

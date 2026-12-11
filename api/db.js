@@ -8,7 +8,7 @@ const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const PG = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NEON_DATABASE_URL;
 const HAS_DB = !!((URL_ && TOKEN) || PG);
 const T_LOGIN = (process.env.TEACHER_LOGIN || 'ustoz').toLowerCase();
-const T_NAME = process.env.TEACHER_NAME || 'Axmadaliyev Mansurbek';
+const T_NAME = process.env.TEACHER_NAME || 'Axmadaliyeva Sevaraxon Muhammadjon qizi';
 const T_SALT = '0c5b26455d4e1cbb20eb39b0';
 const T_HASH = '69adf9c0933e814446924bfa28065ed328af2dbad4514188d5c0d704bc9e77ba';
 
@@ -82,8 +82,8 @@ const pub = u => ({ uid: u.uid, login: u.login, name: u.name, cls: u.cls, role: 
 
 /* ---------- ochiq amallar ---------- */
 const P = {};
-const ADM_DEF = { name: T_NAME, lavozim: 'Platforma muallifi va administratori', school: '', email: 'm.axmadaliyev@tuit.uz', phone: '' };
-const getAdm = async () => Object.assign({}, ADM_DEF, (await hget('cfg', 'admin')) || {});
+const ADM_DEF = { name: T_NAME, lavozim: 'Platforma muallifi va administratori', school: 'Toshkent shahar Uchtepa tumani 238-maktab', email: 'akhmadaliyevasevaraxon@gmail.com', phone: '+998 88 872 48 48' };
+const getAdm = async () => Object.assign({}, ADM_DEF, (await hget('cfg', 'admin2')) || {});
 P.author = async () => ({ ok: true, author: await getAdm() });
 P.classlist = async () => ({ ok: true, list: Object.values(await hall('classes')).map(c => ({ code: c.code, nom: c.nom })).sort((a, b) => a.nom.localeCompare(b.nom)) });
 P.register = async (b) => {
@@ -148,7 +148,7 @@ const T = {};
 T.profsave = async (b) => {
   const a = { name: str(b.name, 60) || T_NAME, lavozim: str(b.lavozim, 80), school: str(b.school, 120), email: str(b.email, 80), phone: str(b.phone, 30) };
   if (a.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) return { ok: false, error: 'Email notoʻgʻri kiritildi.' };
-  await hset('cfg', 'admin', a); return { ok: true, author: a };
+  await hset('cfg', 'admin2', a); return { ok: true, author: a };
 };
 T.data = async () => {
   const classes = await hall('classes'), lessons = Object.values(await hall('lessons')), tasks = Object.values(await hall('tasks'));
