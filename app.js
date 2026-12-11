@@ -121,11 +121,12 @@ const ICON = {
   cup: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.6 2 5 5"/>',
-  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'
 };
 const NAV = {
   st: [['#asosiy', 'grid', 'Asosiy'], ['#kutubxona', 'book', 'Kutubxona'], ['#vazifalar', 'task', 'Vazifalar'], ['#viktorina', 'bolt', 'Viktorina'], ['#reyting', 'cup', 'Reyting'], ['#profil', 'user', 'Profil']],
-  te: [['#t-bosh', 'grid', 'Boshqaruv'], ['#t-darslar', 'book', 'Darslar'], ['#t-vazifalar', 'task', 'Vazifalar'], ['#t-sinflar', 'users', 'Sinflar'], ['#t-stat', 'chart', 'Statistika'], ['#t-profil', 'user', 'Profil']]
+  te: [['#t-bosh', 'grid', 'Boshqaruv'], ['#t-darslar', 'book', 'Darslar'], ['#t-vazifalar', 'task', 'Vazifalar'], ['#t-sinflar', 'users', 'Sinflar'], ['#t-stat', 'chart', 'Statistika'], ['#t-muallif', 'crown', 'Muallif'], ['#t-profil', 'user', 'Profil']]
 };
 function renderShell() {
   const top = $('#top'), nav = $('#tabs');
@@ -850,25 +851,41 @@ function renderFb(list) {
   $('#fbClr').onclick = () => openSheet('Fikrlarni tozalash', '<div class="card stack"><p style="margin:0">Barcha fikr-mulohazalar oʻchiriladi.</p><button class="btn wide" style="background:var(--bad)" id="dy">Ha, tozalash</button></div>', b => { $('#dy', b).onclick = async () => { await api('fbclear'); closeSheet(); renderFb([]); }; });
 }
 const AFLD = [['name', 'Ism-familiya', '👤'], ['lavozim', 'Lavozim', '🏷️'], ['school', 'Maktab / taʼlim muassasasi', '🏫'], ['email', 'Elektron pochta', '✉️'], ['phone', 'Telefon', '📞']];
-RT['t-profil'] = () => {
-  const A = AUTH.author || { name: AUTH.user.name || 'Administrator' };
-  if (!RT['t-profil'].busy) { RT['t-profil'].busy = 1; api('author').then(j => { const ch = JSON.stringify(j.author) !== JSON.stringify(AUTH.author); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); if (ch && location.hash === '#t-profil') RT['t-profil'](); }).catch(() => {}).finally(() => { RT['t-profil'].busy = 0; }); }
-  const nm = A.name || 'Administrator', ini = nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+function authorLoad(h) {
+  if (authorLoad.busy) return; authorLoad.busy = 1;
+  api('author').then(j => { const ch = JSON.stringify(j.author) !== JSON.stringify(AUTH.author); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); if (ch && location.hash === h) RT[h.slice(1)](); }).catch(() => {}).finally(() => { authorLoad.busy = 0; });
+}
+const authorA = () => AUTH.author || { name: AUTH.user.name || 'Administrator' };
+const initials = nm => nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+RT['t-muallif'] = () => {
+  authorLoad('#t-muallif');
+  const A = authorA(), nm = A.name || 'Administrator';
   const val = (k, v) => !v ? '<span class="mut">— kiritilmagan</span>' : k === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : k === 'phone' ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
-  V(`<div class="card prof"><span class="ava">${esc(ini)}</span><span style="flex:1"><b style="font-size:18px">${esc(nm)}</b><br><span class="mut small">@${esc(AUTH.user.login)}</span> <span class="chip acc">👑 Administrator</span> <span class="chip">Ustoz</span></span></div>
-  <div class="card" style="margin-top:10px"><div class="head"><h3>Platforma muallifi</h3><button class="btn sm ghost" data-x="edit">✏️ Tahrirlash</button></div>
-   ${AFLD.slice(1).map(([k, l, ic]) => `<div class="arow"><span>${ic}</span><span class="mut small">${l}</span><b>${val(k, A[k])}</b></div>`).join('')}
-   <p class="mut small" style="margin:10px 0 0">Administrator huquqlari: sinflar yaratish, darslar qoʻshish, vazifa va nazorat berish, oʻquvchilar hisobini boshqarish hamda barcha statistikani koʻrish.</p></div>
+  V(`<div class="card head"><div><h2>Platforma muallifi</h2><p>Muallif va administrator haqida maʼlumot</p></div><button class="btn sm ghost" data-x="edit">✏️ Tahrirlash</button></div>
+  <div class="card prof" style="margin-top:10px"><span class="ava">${esc(initials(nm))}</span><span style="flex:1"><b style="font-size:18px">${esc(nm)}</b><br><span class="chip acc">👑 Muallif va administrator</span></span></div>
+  <div class="card" style="margin-top:10px">
+   ${AFLD.slice(1).map(([k, l, ic]) => `<div class="arow"><span>${ic}</span><span class="mut small">${l}</span><b>${val(k, A[k])}</b></div>`).join('')}</div>
+  <div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">Administrator huquqlari</h3><p class="mut small" style="margin:0">Sinflar yaratish, darslar qoʻshish, vazifa va nazorat berish, oʻquvchilar hisobini boshqarish (parolni tiklash, oʻchirish) hamda barcha statistikani koʻrish.</p></div>
+  <p class="mut small" style="text-align:center">Bu maʼlumotlar bosh sahifadagi «Ustozlar uchun» boʻlimida ham koʻrsatiladi.</p>`);
+  $('#view').onclick = e => {
+    const x = e.target.closest('[data-x]'); if (!x || x.dataset.x !== 'edit') return;
+    openSheet('Muallif maʼlumotlari', `<form class="card stack" id="af">${AFLD.map(([k, l]) => `<label class="small">${l}<input name="${k}" value="${esc(A[k] || '')}" ${k === 'email' ? 'type="email"' : k === 'phone' ? 'type="tel" placeholder="+998 90 123 45 67"' : ''}></label>`).join('')}<button class="btn wide">Saqlash</button></form>`, el => {
+      el.querySelector('#af').onsubmit = async ev => { ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+        try { const j = await api('profsave', d); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); $('#sheet').hidden = true; toast('Saqlandi'); RT['t-muallif'](); } catch (e) { toast(e.message); } };
+    });
+  };
+};
+RT['t-profil'] = () => {
+  authorLoad('#t-profil');
+  const nm = authorA().name || 'Administrator';
+  V(`<div class="card prof"><span class="ava">${esc(initials(nm))}</span><span style="flex:1"><b style="font-size:18px">${esc(nm)}</b><br><span class="mut small">@${esc(AUTH.user.login)}</span> <span class="chip acc">👑 Administrator</span> <span class="chip">Ustoz</span></span></div>
   <div style="margin-top:10px">
+   <button class="row" data-go="#t-muallif"><span class="ic">👑</span><span class="tx"><b>Platforma muallifi</b><small>Muallif, maktab, telefon va elektron pochta</small></span><span class="go">›</span></button>
    <button class="row" data-x="help"><span class="ic">❓</span><span class="tx"><b>Qoʻllanma</b><small>Ustoz kabinetidan qanday foydalanish</small></span><span class="go">›</span></button>
    <button class="row" data-x="pass"><span class="ic">🔑</span><span class="tx"><b>Parolni oʻzgartirish</b><small>Ustoz hisobi maʼlumotlari</small></span><span class="go">›</span></button>
    <button class="row" data-x="out"><span class="ic">🚪</span><span class="tx"><b>Chiqish</b><small>Hisobdan chiqish</small></span><span class="go">›</span></button></div>`);
   $('#view').onclick = e => {
     const x = e.target.closest('[data-x]'); if (!x) return;
-    if (x.dataset.x === 'edit') openSheet('Muallif maʼlumotlari', `<form class="card stack" id="af">${AFLD.map(([k, l]) => `<label class="small">${l}<input class="inp" name="${k}" value="${esc(A[k] || '')}" ${k === 'email' ? 'type="email"' : k === 'phone' ? 'type="tel" placeholder="+998 90 123 45 67"' : ''}></label>`).join('')}<button class="btn wide">Saqlash</button></form>`, el => {
-      el.querySelector('#af').onsubmit = async ev => { ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
-        try { const j = await api('profsave', d); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); $('#sheet').hidden = true; toast('Saqlandi'); RT['t-profil'](); } catch (e) { toast(e.message); } };
-    });
     if (x.dataset.x === 'help') openSheet('Ustoz qoʻllanmasi', '<div class="card stack"><p style="margin:0">🎓 <b>Sinflar</b> — sinf yarating va «Ulashish» orqali roʻyxatdan oʻtish havolasini oʻquvchilarga yuboring. Ular roʻyxatdan oʻtishda sinfni tanlaydi.</p><p style="margin:0">📘 <b>Darslar</b> — mavzu, YouTube video, dars matni va test savollarini kiriting (AI yordamida ham tuzish mumkin).</p><p style="margin:0">📋 <b>Vazifalar</b> — oʻz darsingiz, tayyor mavzu yoki boʻlim nazoratini sinfga muddat bilan bering.</p><p style="margin:0">📊 <b>Statistika</b> — bajarilish, oʻrtacha natijalar, faol va eʼtibor talab qiladigan oʻquvchilar, fikr-mulohazalar.</p></div>');
     if (x.dataset.x === 'pass') openSheet('Parolni oʻzgartirish', '<div class="card stack"><p style="margin:0">Ustoz hisobi xavfsizlik uchun server sozlamalarida saqlanadi. Parolni oʻzgartirish: Vercel → Settings → Environment Variables → <b>TEACHER_PASSWORD</b> (xohlasangiz <b>TEACHER_LOGIN</b> ham) qiymatini kiriting va Redeploy qiling.</p></div>');
     if (x.dataset.x === 'out') { api('logout').catch(() => {}); logoutLocal(); toast('Hisobdan chiqdingiz'); }
