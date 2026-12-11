@@ -12,7 +12,7 @@
 - **Ustoz paneli** — YouTube video biriktirish, AI test generatori, test sinovi natijalari.
 
 Bosh sahifa → «Roʻyxatdan oʻtish» (oʻquvchi: ism, login, parol, sinf) yoki «Kirish».
-Ustoz hisobi roʻyxatdan oʻtmaydi: login/parol administrator tomonidan beriladi. Oʻzgartirish uchun Vercel’da `TEACHER_LOGIN` va `TEACHER_PASSWORD` muhit oʻzgaruvchilarini kiriting.
+Ustoz hisobi roʻyxatdan oʻtmaydi: login/parol administrator tomonidan beriladi. Oʻzgartirish uchun Vercel’da `TEACHER_LOGIN`, `TEACHER_PASSWORD` va `TEACHER_NAME` (kabinetda koʻrinadigan ism) muhit oʻzgaruvchilarini kiriting.
 Ustoz kabineti: Boshqaruv, Darslar (video, matn, test, AI bilan savol tuzish), Vazifalar (dars/test/nazorat, muddat, natijalar), Sinflar (oʻquvchilar, parol tiklash), Statistika.
 
 ## Fayllar

@@ -1,6 +1,6 @@
 // InfoBola — server API (Vercel serverless): foydalanuvchilar, sinflar, darslar, vazifalar, natijalar.
 // Baza: Neon Postgres (DATABASE_URL / POSTGRES_URL) yoki Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN).
-// Ustoz hisobi: TEACHER_LOGIN va TEACHER_PASSWORD muhit oʻzgaruvchilari (koʻrsatilmasa — standart hisob).
+// Ustoz (administrator) hisobi: TEACHER_LOGIN, TEACHER_PASSWORD va TEACHER_NAME muhit oʻzgaruvchilari (koʻrsatilmasa — standart hisob).
 const crypto = require('crypto');
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -8,6 +8,7 @@ const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const PG = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NEON_DATABASE_URL;
 const HAS_DB = !!((URL_ && TOKEN) || PG);
 const T_LOGIN = (process.env.TEACHER_LOGIN || 'ustoz').toLowerCase();
+const T_NAME = process.env.TEACHER_NAME || 'Ustoz';
 const T_SALT = '0c5b26455d4e1cbb20eb39b0';
 const T_HASH = '69adf9c0933e814446924bfa28065ed328af2dbad4514188d5c0d704bc9e77ba';
 
@@ -68,7 +69,7 @@ async function newSession(u) { const t = crypto.randomBytes(24).toString('hex');
 async function auth(b) {
   const t = String(b.token || ''); if (!/^[a-f0-9]{48}$/.test(t)) return null;
   const s = await hget('sess', t); if (!s || s.exp < Date.now()) return null;
-  if (s.role === 'te') return { uid: 'teacher', role: 'te', name: 'Ustoz', login: T_LOGIN };
+  if (s.role === 'te') return { uid: 'teacher', role: 'te', name: T_NAME, login: T_LOGIN };
   const login = await r('HGET', 'uids', s.uid); if (!login) return null;
   const u = await hget('users', login); return u ? Object.assign(u, { role: 'st' }) : null;
 }
@@ -98,7 +99,7 @@ P.register = async (b) => {
 };
 P.login = async (b) => {
   const login = str(b.login, 20).toLowerCase(), pw = String(b.password || '');
-  if (teacherOk(login, pw)) return { ok: true, token: await newSession({ uid: 'teacher', role: 'te' }), user: { uid: 'teacher', login, name: 'Ustoz', role: 'te' } };
+  if (teacherOk(login, pw)) return { ok: true, token: await newSession({ uid: 'teacher', role: 'te' }), user: { uid: 'teacher', login, name: T_NAME, role: 'te' } };
   const u = await hget('users', login);
   if (!u || !same(hash(pw, u.salt), u.hash)) return { ok: false, error: 'Login yoki parol notoʻgʻri.' };
   return { ok: true, token: await newSession({ uid: u.uid, role: 'st' }), user: pub(Object.assign(u, { role: 'st' })) };
