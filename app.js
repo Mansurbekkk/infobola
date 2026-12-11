@@ -214,7 +214,8 @@ PUB.home = () => {
    <div class="steps3">${[['1', 'Roʻyxatdan oʻting', 'Ism, login va parol oʻylab toping, sinfingizni roʻyxatdan tanlang.'], ['2', 'Oʻrganing va bajaring', 'Darslarni koʻring, ustoz bergan vazifa va nazoratlarni bajaring.'], ['3', 'Yuting va oʻsing', 'Tanga va XP toʻplang, reytingda koʻtariling, sertifikat oling.']].map(s => `<div class="step3"><i>${s[0]}</i><b>${s[1]}</b><p>${s[2]}</p></div>`).join('')}</div>
   </section>
   <section class="land-sec" id="ustoz"><div class="tband"><div><h2>Ustozlar uchun</h2><p>Oʻz darslaringizni qoʻshing (video, matn, test), sinfga vazifa va nazorat ishi bering, har bir oʻquvchining natijasini va sinf statistikasini kuzating.</p><p class="small">Ustoz hisobi (login va parol) administrator tomonidan beriladi.</p></div><button class="btn" data-go="#kirish">Ustoz sifatida kirish</button></div></section>
-  <footer class="lfoot"><span class="logo">IB</span><span>InfoBola — 5-sinf informatika interaktiv oʻquv platformasi · © ${new Date().getFullYear()}</span></footer>`);
+  <footer class="lfoot"><span class="logo">IB</span><span>InfoBola — 5-sinf informatika interaktiv oʻquv platformasi · © ${new Date().getFullYear()}<br><span id="lauth"></span></span></footer>`);
+  api('author').then(j => { const a = j.author, el = $('#lauth'); if (!el || !a) return; el.innerHTML = 'Muallif: <b>' + esc(a.name) + '</b>' + (a.school ? ' · ' + esc(a.school) : '') + (a.email ? ' · <a href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : '') + (a.phone ? ' · ' + esc(a.phone) : ''); }).catch(() => {});
 };
 function dbNotice() { return DB === false ? '<div class="fb show bad">Server maʼlumotlar bazasiga ulanmagan. Administrator Vercel’da bazani ulashi kerak.</div>' : ''; }
 PUB.kirish = () => {
@@ -848,16 +849,26 @@ function renderFb(list) {
   $('#fbCopy').onclick = async () => { const t = 'InfoBola test sinovi natijalari\nJavoblar soni: ' + rs.length + '; umumiy oʻrtacha: ' + f1(all) + '/5\n' + D.survey.map((q, i) => `${i + 1}. ${q} — ${rs.map(r => r.sc[i]).join(', ')} (oʻrtacha ${f1(av[i])})`).join('\n') + '\n\n' + rs.map(r => `${r.name}\nYoqdi: ${r.a[0] || '—'}\nKamchilik: ${r.a[1] || '—'}\nTaklif: ${r.a[2] || '—'}`).join('\n\n'); try { await navigator.clipboard.writeText(t); toast('Natija nusxalandi'); } catch (e) { openSheet('Natija', `<pre class="code">${esc(t)}</pre>`); } };
   $('#fbClr').onclick = () => openSheet('Fikrlarni tozalash', '<div class="card stack"><p style="margin:0">Barcha fikr-mulohazalar oʻchiriladi.</p><button class="btn wide" style="background:var(--bad)" id="dy">Ha, tozalash</button></div>', b => { $('#dy', b).onclick = async () => { await api('fbclear'); closeSheet(); renderFb([]); }; });
 }
+const AFLD = [['name', 'Ism-familiya', '👤'], ['lavozim', 'Lavozim', '🏷️'], ['school', 'Maktab / taʼlim muassasasi', '🏫'], ['email', 'Elektron pochta', '✉️'], ['phone', 'Telefon', '📞']];
 RT['t-profil'] = () => {
-  const nm = AUTH.user.name || 'Administrator', ini = nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const A = AUTH.author || { name: AUTH.user.name || 'Administrator' };
+  if (!RT['t-profil'].busy) { RT['t-profil'].busy = 1; api('author').then(j => { const ch = JSON.stringify(j.author) !== JSON.stringify(AUTH.author); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); if (ch && location.hash === '#t-profil') RT['t-profil'](); }).catch(() => {}).finally(() => { RT['t-profil'].busy = 0; }); }
+  const nm = A.name || 'Administrator', ini = nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const val = (k, v) => !v ? '<span class="mut">— kiritilmagan</span>' : k === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : k === 'phone' ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
   V(`<div class="card prof"><span class="ava">${esc(ini)}</span><span style="flex:1"><b style="font-size:18px">${esc(nm)}</b><br><span class="mut small">@${esc(AUTH.user.login)}</span> <span class="chip acc">👑 Administrator</span> <span class="chip">Ustoz</span></span></div>
-  <div class="card stack" style="margin-top:10px"><b>Administrator huquqlari</b><span class="mut small">Platforma egasi va boshqaruvchisi. Sinflar yaratish, darslar qoʻshish, vazifa va nazorat berish, oʻquvchilar hisobini boshqarish (parolni tiklash, oʻchirish) hamda barcha statistikani koʻrish.</span></div>
+  <div class="card" style="margin-top:10px"><div class="head"><h3>Platforma muallifi</h3><button class="btn sm ghost" data-x="edit">✏️ Tahrirlash</button></div>
+   ${AFLD.slice(1).map(([k, l, ic]) => `<div class="arow"><span>${ic}</span><span class="mut small">${l}</span><b>${val(k, A[k])}</b></div>`).join('')}
+   <p class="mut small" style="margin:10px 0 0">Administrator huquqlari: sinflar yaratish, darslar qoʻshish, vazifa va nazorat berish, oʻquvchilar hisobini boshqarish hamda barcha statistikani koʻrish.</p></div>
   <div style="margin-top:10px">
    <button class="row" data-x="help"><span class="ic">❓</span><span class="tx"><b>Qoʻllanma</b><small>Ustoz kabinetidan qanday foydalanish</small></span><span class="go">›</span></button>
    <button class="row" data-x="pass"><span class="ic">🔑</span><span class="tx"><b>Parolni oʻzgartirish</b><small>Ustoz hisobi maʼlumotlari</small></span><span class="go">›</span></button>
    <button class="row" data-x="out"><span class="ic">🚪</span><span class="tx"><b>Chiqish</b><small>Hisobdan chiqish</small></span><span class="go">›</span></button></div>`);
   $('#view').onclick = e => {
     const x = e.target.closest('[data-x]'); if (!x) return;
+    if (x.dataset.x === 'edit') openSheet('Muallif maʼlumotlari', `<form class="card stack" id="af">${AFLD.map(([k, l]) => `<label class="small">${l}<input class="inp" name="${k}" value="${esc(A[k] || '')}" ${k === 'email' ? 'type="email"' : k === 'phone' ? 'type="tel" placeholder="+998 90 123 45 67"' : ''}></label>`).join('')}<button class="btn wide">Saqlash</button></form>`, el => {
+      el.querySelector('#af').onsubmit = async ev => { ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+        try { const j = await api('profsave', d); AUTH.author = j.author; AUTH.user.name = j.author.name; st.set('ib3-auth', AUTH); $('#sheet').hidden = true; toast('Saqlandi'); RT['t-profil'](); } catch (e) { toast(e.message); } };
+    });
     if (x.dataset.x === 'help') openSheet('Ustoz qoʻllanmasi', '<div class="card stack"><p style="margin:0">🎓 <b>Sinflar</b> — sinf yarating va «Ulashish» orqali roʻyxatdan oʻtish havolasini oʻquvchilarga yuboring. Ular roʻyxatdan oʻtishda sinfni tanlaydi.</p><p style="margin:0">📘 <b>Darslar</b> — mavzu, YouTube video, dars matni va test savollarini kiriting (AI yordamida ham tuzish mumkin).</p><p style="margin:0">📋 <b>Vazifalar</b> — oʻz darsingiz, tayyor mavzu yoki boʻlim nazoratini sinfga muddat bilan bering.</p><p style="margin:0">📊 <b>Statistika</b> — bajarilish, oʻrtacha natijalar, faol va eʼtibor talab qiladigan oʻquvchilar, fikr-mulohazalar.</p></div>');
     if (x.dataset.x === 'pass') openSheet('Parolni oʻzgartirish', '<div class="card stack"><p style="margin:0">Ustoz hisobi xavfsizlik uchun server sozlamalarida saqlanadi. Parolni oʻzgartirish: Vercel → Settings → Environment Variables → <b>TEACHER_PASSWORD</b> (xohlasangiz <b>TEACHER_LOGIN</b> ham) qiymatini kiriting va Redeploy qiling.</p></div>');
     if (x.dataset.x === 'out') { api('logout').catch(() => {}); logoutLocal(); toast('Hisobdan chiqdingiz'); }

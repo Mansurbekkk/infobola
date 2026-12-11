@@ -82,6 +82,9 @@ const pub = u => ({ uid: u.uid, login: u.login, name: u.name, cls: u.cls, role: 
 
 /* ---------- ochiq amallar ---------- */
 const P = {};
+const ADM_DEF = { name: T_NAME, lavozim: 'Platforma muallifi va administratori', school: '', email: 'm.axmadaliyev@tuit.uz', phone: '' };
+const getAdm = async () => Object.assign({}, ADM_DEF, (await hget('cfg', 'admin')) || {});
+P.author = async () => ({ ok: true, author: await getAdm() });
 P.classlist = async () => ({ ok: true, list: Object.values(await hall('classes')).map(c => ({ code: c.code, nom: c.nom })).sort((a, b) => a.nom.localeCompare(b.nom)) });
 P.register = async (b) => {
   const login = str(b.login, 20).toLowerCase(), name = str(b.name, 40), pw = String(b.password || ''), cls = code6(b.cls);
@@ -109,7 +112,7 @@ P.login = async (b) => {
 const U = {};
 U.logout = async (b) => { await r('HDEL', 'sess', String(b.token)); return { ok: true }; };
 U.boot = async (b, u) => {
-  if (u.role === 'te') return { ok: true, user: u };
+  if (u.role === 'te') { const a = await getAdm(); return { ok: true, user: Object.assign({}, u, { name: a.name }), author: a }; }
   const c = await hget('classes', u.cls), lessons = Object.values(await hall('lessons')).filter(x => visible(x, u.cls));
   const tasks = Object.values(await hall('tasks')).filter(x => visible(x, u.cls));
   for (const t of tasks) t.my = await hget('res:' + t.id, u.uid);
@@ -142,6 +145,11 @@ S.submit = async (b, u) => {
 
 /* ---------- ustoz ---------- */
 const T = {};
+T.profsave = async (b) => {
+  const a = { name: str(b.name, 60) || T_NAME, lavozim: str(b.lavozim, 80), school: str(b.school, 120), email: str(b.email, 80), phone: str(b.phone, 30) };
+  if (a.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) return { ok: false, error: 'Email notoʻgʻri kiritildi.' };
+  await hset('cfg', 'admin', a); return { ok: true, author: a };
+};
 T.data = async () => {
   const classes = await hall('classes'), lessons = Object.values(await hall('lessons')), tasks = Object.values(await hall('tasks'));
   const cls = [];
