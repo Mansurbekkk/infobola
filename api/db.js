@@ -8,7 +8,7 @@ const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const PG = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NEON_DATABASE_URL;
 const HAS_DB = !!((URL_ && TOKEN) || PG);
 const T_LOGIN = (process.env.TEACHER_LOGIN || 'ustoz').toLowerCase();
-const T_NAME = process.env.TEACHER_NAME || 'Ustoz';
+const T_NAME = process.env.TEACHER_NAME || 'Axmadaliyev Mansurbek';
 const T_SALT = '0c5b26455d4e1cbb20eb39b0';
 const T_HASH = '69adf9c0933e814446924bfa28065ed328af2dbad4514188d5c0d704bc9e77ba';
 

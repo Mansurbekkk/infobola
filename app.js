@@ -137,7 +137,7 @@ function renderShell() {
   }
   if (AUTH.role === 'st') top.innerHTML = `<button class="brand" data-go="#asosiy"><span class="logo">IB</span><b>InfoBola</b></button>
    <div class="pills"><button class="pill coin" data-go="#profil" title="Tangalar">🪙 <span id="hCoin">0</span></button><button class="pill xp" data-go="#reyting" title="Tajriba ballari">⭐ <span id="hXp">0</span></button><button class="pill fire" data-go="#nishonlar" title="Kunlik seriya">🔥 <span id="hFire">0</span></button></div>`;
-  else top.innerHTML = `<button class="brand" data-go="#t-bosh"><span class="logo">IB</span><b>InfoBola</b> <span class="chip acc" style="margin-left:4px">Ustoz</span></button>
+  else top.innerHTML = `<button class="brand" data-go="#t-bosh"><span class="logo">IB</span><b>InfoBola</b> <span class="chip acc" style="margin-left:4px">Admin</span></button>
    <div class="pills"><button class="btn sm" data-go="#t-dars/new">+ Dars</button><button class="btn ora sm" data-go="#t-vazifa/new">+ Vazifa</button></div>`;
   nav.innerHTML = NAV[AUTH.role].map(n => `<button data-go="${n[0]}"><svg viewBox="0 0 24 24">${ICON[n[1]]}</svg><span>${n[2]}</span>${n[0] === '#vazifalar' ? '<i class="dot" id="tdot" hidden></i>' : ''}</button>`).join('');
   hud(); taskDot();
@@ -849,7 +849,9 @@ function renderFb(list) {
   $('#fbClr').onclick = () => openSheet('Fikrlarni tozalash', '<div class="card stack"><p style="margin:0">Barcha fikr-mulohazalar oʻchiriladi.</p><button class="btn wide" style="background:var(--bad)" id="dy">Ha, tozalash</button></div>', b => { $('#dy', b).onclick = async () => { await api('fbclear'); closeSheet(); renderFb([]); }; });
 }
 RT['t-profil'] = () => {
-  V(`<div class="card prof"><span class="ava">U</span><span style="flex:1"><b style="font-size:18px">Ustoz</b><br><span class="mut small">@${esc(AUTH.user.login)}</span> <span class="chip acc">Ustoz</span></span></div>
+  const nm = AUTH.user.name || 'Administrator', ini = nm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  V(`<div class="card prof"><span class="ava">${esc(ini)}</span><span style="flex:1"><b style="font-size:18px">${esc(nm)}</b><br><span class="mut small">@${esc(AUTH.user.login)}</span> <span class="chip acc">👑 Administrator</span> <span class="chip">Ustoz</span></span></div>
+  <div class="card stack" style="margin-top:10px"><b>Administrator huquqlari</b><span class="mut small">Platforma egasi va boshqaruvchisi. Sinflar yaratish, darslar qoʻshish, vazifa va nazorat berish, oʻquvchilar hisobini boshqarish (parolni tiklash, oʻchirish) hamda barcha statistikani koʻrish.</span></div>
   <div style="margin-top:10px">
    <button class="row" data-x="help"><span class="ic">❓</span><span class="tx"><b>Qoʻllanma</b><small>Ustoz kabinetidan qanday foydalanish</small></span><span class="go">›</span></button>
    <button class="row" data-x="pass"><span class="ic">🔑</span><span class="tx"><b>Parolni oʻzgartirish</b><small>Ustoz hisobi maʼlumotlari</small></span><span class="go">›</span></button>
